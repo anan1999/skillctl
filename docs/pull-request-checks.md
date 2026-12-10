@@ -33,6 +33,8 @@ Skill check (copies): FAILED | comparisons: 1 | file differences: 1
     modified: SKILL.md
 ```
 
+To see the changed instructions locally, rerun `skillctl inspect . --check copies --diff`. For a pin check use `skillctl inspect . --check pins --diff`. These commands show the reference first (`-`) and the inspected copy second (`+`). Binary, non-UTF-8 and files over 1 MiB are identified without a line preview. The check keeps the same exit codes. Use `--diff --json` if you need patch contents in a machine-readable report.
+
 Review the two files and put the intended contents in both locations. On the next run the same check passes. For pins, review the change and either restore the file or deliberately update the lockfile. To require the job before a merge, select the `skills` status check in your repository's branch rules.
 
 | Mode | What a pass establishes | Scope |

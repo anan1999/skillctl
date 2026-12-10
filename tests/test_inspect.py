@@ -89,6 +89,59 @@ class InspectTests(unittest.TestCase):
         self.assertEqual(len(report['skills']), 2)
         self.assertEqual(report['issues'][0]['path'], '.claude/skills/demo')
 
+    def test_opt_in_patch_explains_copy_drift_without_changing_files(self):
+        first = self.project/'.agents/skills/handoff'
+        second = self.project/'.claude/skills/handoff'
+        for folder, rule in ((first, 'Ask the reviewer.'), (second, 'Ask the release lead.')):
+            folder.mkdir(parents=True)
+            (folder/'SKILL.md').write_bytes((rule + '\n').encode())
+        (first/'removed.txt').write_bytes(b'old\n')
+        (second/'added.txt').write_bytes(b'new\n')
+        (second/'binary').write_bytes(b'\x00private')
+        (second/'large').write_bytes(b'x' * (1024 * 1024 + 1))
+        (second/'controls').write_bytes(b'\x1b[31muntrusted\n')
+        def contents():
+            return {p: p.read_bytes() for p in self.project.rglob('*') if p.is_file()}
+        before = contents()
+        summary = self.cli('--check', 'copies')
+        self.assertNotIn('Ask the reviewer.', summary.stdout)
+        self.assertIn('--diff', summary.stdout)
+        result = self.cli('--diff', '--check', 'copies')
+        self.assertEqual(result.returncode, 1, result.stdout)
+        for line in ('--- .agents/skills/handoff/SKILL.md', '+++ .claude/skills/handoff/SKILL.md',
+                     '-Ask the reviewer.', '+Ask the release lead.', '-old', '+new'):
+            self.assertIn(line, result.stdout)
+        self.assertNotIn('private', result.stdout)
+        self.assertNotIn('\x1b', result.stdout)
+        report = self.cli('--diff', '--json')
+        self.assertEqual(report.returncode, 0, report.stdout)
+        changes = {c['file']: c for c in json.loads(report.stdout)['skills'][1]['copy_changes']}
+        for name in ('binary', 'large'):
+            self.assertEqual(changes[name]['kind'], 'binary-or-large')
+            self.assertIsNone(changes[name]['diff'])
+        self.assertEqual(before, contents())
+        self.assertFalse((self.root/'absent-config').exists())
+
+    def test_patches_keep_pins_upstream_and_local_edits_distinct(self):
+        manager = Manager(self.source, self.project/'skills', self.root/'state')
+        manager.install('demo')
+        local = manager.target/'demo/SKILL.md'
+        original = local.read_text(encoding='utf-8')
+        local.write_text(original.replace('Original', 'approved project rule'), encoding='utf-8')
+        snapshot, _ = skill_lock.capture(manager, ['demo'])
+        (self.project/'skillctl.lock.json').write_bytes(skill_lock.encode(snapshot))
+        local.write_text(original.replace('Original', 'current project rule'), encoding='utf-8')
+        (self.skill/'SKILL.md').write_text(original.replace('Original', 'explicit upstream rule'), encoding='utf-8')
+        row, = inspect_project(self.project, include_diff=True)['skills']
+        self.assertIn('-Original', row['upstream_changes'][0]['diff'])
+        self.assertIn('-approved project rule', row['pinned_changes'][0]['diff'])
+        row, = inspect_project(self.project, self.source, include_diff=True)['skills']
+        self.assertIn('-explicit upstream rule', row['upstream_changes'][0]['diff'])
+        result = self.cli('--check', 'pins', '--source', str(self.source), '--diff')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('+current project rule', result.stdout)
+        self.assertNotIn('explicit upstream rule', result.stdout)
+
     def test_copy_check_blocks_drift_and_passes_after_repair(self):
         first = self.project/'.agents/skills/demo'
         second = self.project/'.claude/skills/demo'
