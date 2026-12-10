@@ -8,6 +8,24 @@ Say you add “always name the reviewer” to a handoff skill. A new upstream ve
 
 ![Demo report showing the local reviewer rule and the upstream release-notes heading after a merge](docs/demo-preview.png)
 
+## Inspect your own project
+
+From a project that uses agent skills, run:
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl inspect .
+```
+
+See the skills under `skills/`, `.agents/skills/`, `.claude/skills/`, `.cursor/skills/` and `.pi/skills/`. When two folders contain the same skill name, see which files differ between copies, even without an upstream. Links to a discovered copy appear as aliases. Inspection reads the project without running its skills or creating configuration. If the project contains a `skillctl.lock.json`, it compares each same-named copy with the pinned files and any recorded upstream snapshot.
+
+Already have a local upstream checkout? Pass the directory containing its skill folders:
+
+```sh
+skillctl inspect . --source ../team-skills/skills
+```
+
+The report lists files added, modified or removed relative to that local copy. An upstream marked **unknown** needs a reference before edits can be identified. Use `--json` for the per-file results. Differences exit successfully; incomplete inspections report the paths that need attention.
+
 ## Try it on disposable skills
 
 With **uv** and **Git** installed, run this from a writable directory:

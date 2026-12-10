@@ -256,6 +256,8 @@ def main(argv=None):
     demo.add_arguments(demo_parser)
     import skill_init
     skill_init.add_parser(sub)
+    import skill_inspect
+    skill_inspect.add_parser(sub)
     import skill_task
     skill_task.add_parser(sub)
     sub.add_parser('locations')
@@ -307,6 +309,8 @@ def main(argv=None):
         command.add_argument('--target', help='Configured target label, not an arbitrary path')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'inspect':
+            return skill_inspect.run(args)
         if args.command == 'demo':
             demo.run(args, demo_parser)
             return 0
