@@ -63,7 +63,7 @@ containing spaces and Chinese target labels are supported.
 
 Copy the `locations` and `list --target ...` commands printed by setup. These
 show locations and skills without altering them. If you kept the bundled source,
-follow the [manager installation steps](../README.md#ask-your-agent-to-manage-skills).
+follow the [manager installation steps](../README.md#use-it-on-your-own-skills).
 Existing files are still unmanaged until you explicitly
 [preview adoption](guide.md#manage-the-skills-you-already-have).
 

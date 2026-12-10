@@ -18,10 +18,10 @@ uvx --from git+https://github.com/anan1999/skillctl.git skillctl inspect .
 
 See the skills under `skills/`, `.agents/skills/`, `.claude/skills/`, `.cursor/skills/` and `.pi/skills/`. When two folders contain the same skill name, see which files differ between copies, even without an upstream. Links to a discovered copy appear as aliases. Inspection reads the project without running its skills or creating configuration. If the project contains a `skillctl.lock.json`, it compares each same-named copy with the pinned files and any recorded upstream snapshot.
 
-Already have a local upstream checkout? Pass the directory containing its skill folders:
+Already have a local upstream checkout? For a one-time run, pass the directory containing its skill folders:
 
 ```sh
-skillctl inspect . --source ../team-skills/skills
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl inspect . --source ../team-skills/skills
 ```
 
 The report lists files added, modified or removed relative to that local copy. An upstream marked **unknown** needs a reference before edits can be identified. Use `--json` for the per-file results. Differences exit successfully; incomplete inspections report the paths that need attention.
@@ -82,7 +82,7 @@ Read the destination and file changes in the output. To install that exact plan,
 | Bring existing skills under management | [Scan and adopt](docs/guide.md#manage-the-skills-you-already-have) |
 | See which skills Codex has actually read | [Usage evidence and its limits](docs/guide.md#usage-and-quality-together) |
 | Compare a skill with a no-skill baseline on copied projects | [Experimental task trials](docs/task-trials.md) |
-| Manage skills through a local web page | [Dashboard](docs/guide.md#local-management-page) |
+| Manage skills through a local web page | [Launch the dashboard from a source checkout](docs/guide.md#local-management-page) |
 
 Installation and updates work locally with Python and Git. Lockfiles contain the skill contents, including local edits, so review them before sharing. An observed file read measures loading. To evaluate the result of a task, use a task-specific check.
 

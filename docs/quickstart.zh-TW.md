@@ -18,7 +18,7 @@ uvx --from git+https://github.com/anan1999/skillctl.git skillctl inspect .
 
 ## 在團隊的 PR 檢查 skills
 
-如果 Claude 與 Codex 應共用相同規則，在專案內執行 `skillctl inspect . --check copies`。同名副本有差異時，會列出檔名並回傳非零狀態。若專案已有 `skillctl.lock.json`，可改用 `--check pins` 檢查先前核准的內容。查無可比對的資料時，檢查會標示未完成。將範例 workflow 加進自己的 repo 後，每個 PR 都會執行相同檢查。[GitHub Actions 設定範例](pull-request-checks.md)
+如果 Claude 與 Codex 應共用相同規則，在已安裝 CLI 的專案環境執行 `skillctl inspect . --check copies`。若沿用上方的 `uvx` 指令，在 `inspect .` 後加上 `--check copies` 即可。同名副本有差異時，會列出檔名並回傳非零狀態。若專案已有 `skillctl.lock.json`，可改用 `--check pins` 檢查先前核准的內容。查無可比對的資料時，檢查會標示未完成。將範例 workflow 加進自己的 repo 後，每個 PR 都會執行相同檢查。[GitHub Actions 設定範例](pull-request-checks.md)
 
 ## 先花 30 秒看懂
 
@@ -38,7 +38,7 @@ cd skillctl
 python -X utf8 demo.py --open
 ```
 
-已有 checkout 就從該目錄執行最後一行。畫面有三步，按「下一步」即可：
+已有 checkout 就從該目錄執行最後一行。報告以英文顯示。按 **See the blocked update** 查看更新為什麼被擋，再按 **See the merge** 查看合併結果。也可從上方直接選擇任一步驟。
 
 1. **本機修改**：你加了一條「交接時註明審閱者」的規則。
 2. **更新被擋**：上游也有更新，畫面顯示哪個檔案不同、為什麼不能直接覆蓋。
@@ -48,10 +48,10 @@ python -X utf8 demo.py --open
 
 這會在兩個暫存目錄實際驗證安裝、阻擋與合併，完成後清除暫存 skills。
 不會碰你已安裝的 skills、不會操作板子或呼叫模型。
-HTML 報告留在 checkout，重新整理或離線重開都能看。
+預設報告 `skillctl-demo.html` 留在執行指令的目錄，可離線重新開啟。
 若瀏覽器沒自動開啟，打開終端機印出的 HTML 路徑即可。
 
-再次執行請換一個輸出名稱：
+再次執行請換一個輸出名稱。以下為原始碼版本；使用 `uvx` 時，將同樣的 `--output demo-again.html` 加在 `demo` 後面。
 
 ```sh
 python -X utf8 demo.py --output demo-again.html --open
@@ -59,7 +59,7 @@ python -X utf8 demo.py --output demo-again.html --open
 
 ## 設定要管理哪裡
 
-在同一個 checkout 執行：
+若已用 `uv tool install git+https://github.com/anan1999/skillctl.git` 安裝，請執行 `skillctl init`。以下使用原始碼版本，在 skillctl 的 checkout 執行：
 
 ```sh
 python -X utf8 skill_manage.py init

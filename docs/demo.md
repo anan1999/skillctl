@@ -26,7 +26,7 @@ is a standalone HTML file and can be refreshed or reopened offline.
 | 10–20 s | **Update blocked:** see the actual `SKILL.md` patch and why replacement stops. |
 | 20–30 s | **Keep both:** the merge preserves the local rule and includes the upstream change. |
 
-Click **Next**, or any of the three step buttons. The merged file and its hashes
+Select **See the blocked update**, then **See the merge**. Use **Replay** to start over, or select a step directly. The merged file and its hashes
 are available in expandable details. With JavaScript disabled, all three steps
 remain readable. The 30 seconds describes the walkthrough, not a runtime guarantee.
 
@@ -49,7 +49,7 @@ report remains; it contains synthetic skill content and file hashes. No real
 skills, AI agents, devices, API providers or conversation logs are accessed.
 This tests file handling, not whether the skill improves an AI response.
 
-If the report filename already exists, choose a fresh output file:
+If the report already exists, add `--output demo-again.html` to your original demo command. From a source checkout, run:
 
 ```sh
 python -X utf8 demo.py --output demo-again.html --open
@@ -59,5 +59,4 @@ If a browser cannot open automatically, open the printed file path yourself.
 To exercise overlapping conflicts, keep-local and rollback too, run
 `python -X utf8 reconcile_demo.py` or see the [complex verification](workflow-verification.md).
 
-Ready to try your own directories? Run `python -X utf8 skill_manage.py init` and
-follow the [setup guide](initialization.md).
+Ready to try your own directories? With the CLI installed, run `skillctl init`. From a source checkout, run `python -X utf8 skill_manage.py init`. [Setup guide](initialization.md)
