@@ -2,7 +2,7 @@
 
 ## 第一次進入：分析一段錯誤日誌
 
-開啟管理頁會進入「日誌工作台」。按「準備日誌」、「產生提示」或「核對回答」可直接跳到對應區塊。
+從 CLI 開啟會先顯示「管理技能」。按「日誌工作台」開始分析日誌；直接執行 `skill_dashboard.py` 或 `dashboard_demo.py` 時則會從工作台開始。按「準備日誌」、「產生提示」或「核對回答」可直接跳到對應區塊。
 按「管理技能」查看技能清單、統計與搜尋列，按「日誌工作台」即可返回。桌面可直接點側欄的狀態篩選；手機先按「管理技能」，再從橫向篩選列選擇狀態。`Ctrl+K`（macOS 為 `Cmd+K`）可切到管理畫面並聚焦搜尋。
 
 ![日誌工作台，從範例日誌產生分析提示](dashboard-preview.png)
@@ -20,11 +20,15 @@
 
 ## 先用 demo 試一次
 
-```powershell
-python -X utf8 dashboard_demo.py --open
+已安裝 skillctl 時執行：
+
+```sh
+skillctl dashboard --demo --open
 ```
 
-1. 先按「管理技能」，確認使用位置為 `Pi demo`，點選 `adopt-demo` 技能列，再按「預覽接管」。檢查本機與上游差異後，按「套用此預覽」。原檔內容不變，只開始納管。
+從原始碼執行可用 `python -X utf8 skill_manage.py dashboard --demo --open`。兩種方式都會直接開啟示範技能清單。
+
+1. 確認使用位置為 `Pi demo`，點選 `adopt-demo` 技能列，再按「預覽接管」。檢查本機與上游差異後，按「套用此預覽」。原檔內容不變，只開始納管。
 2. 選擇 `merge-demo` →「預覽合併更新」。預覽會顯示將套用的文字 patch；套用後，`LOCAL` 修改保留，`UPSTREAM` 更新也加入。
 3. 選擇 `conflict-demo` →「預覽合併更新」。兩邊修改同一段，頁面會顯示衝突，停用套用按鈕。可改選「預覽保留本機」，檢查後套用。
 4. 試試搜尋「相機時間」，或切換到 `Codex demo` 看尚未安裝的狀態。
@@ -36,7 +40,9 @@ demo 全部使用臨時目錄，不會納管你的個人技能。結束時在終
 
 ## 開啟自己的技能
 
-在 skillctl checkout 目錄執行：
+完成 `skillctl init` 後，執行 `skillctl dashboard --open` 即可沿用已儲存的來源、管理位置、收據與報告。省略 `--open` 會在終端機印出本機網址。
+
+若要臨時指定目錄，請在 skillctl checkout 執行：
 
 ```powershell
 python -X utf8 skill_dashboard.py --source C:/work/my-skills --project C:/work/my-project --agent pi --agent codex --open

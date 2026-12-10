@@ -57,6 +57,14 @@ python -X utf8 demo.py --open
 python -X utf8 demo.py --output demo-again.html --open
 ```
 
+想實際操作技能清單，可以用暫存技能開啟管理頁：
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl dashboard --demo --open
+```
+
+點選 `merge-demo`，按「預覽合併更新」查看差異。關閉時在終端機按 Ctrl+C。[管理頁操作說明](dashboard.zh-TW.md)
+
 ## 設定要管理哪裡
 
 若已用 `uv tool install git+https://github.com/anan1999/skillctl.git` 安裝，請執行 `skillctl init`。以下使用原始碼版本，在 skillctl 的 checkout 執行：

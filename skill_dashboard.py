@@ -330,6 +330,20 @@ def make_server(app, port=0):
     return ThreadingHTTPServer(('127.0.0.1', port), Handler)
 
 
+def serve(app, *, open_browser=False, port=0, start_in_library=False):
+    with make_server(app, port) as server:
+        url = 'http://127.0.0.1:' + str(server.server_port)
+        if start_in_library:
+            url += '/#library'
+        print(url, flush=True)
+        try:
+            if open_browser:
+                webbrowser.open(url)
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=ROOT)
@@ -352,17 +366,8 @@ def main():
             parser.error('Each --target must be LABEL=PATH')
     else:
         targets = [(agent, args.project / AGENTS[agent]['project']) for agent in (args.agent or AGENTS)]
-    server = make_server(Dashboard(args.source, targets, args.state, args.quality_report, args.usage_report), args.port)
-    url = 'http://127.0.0.1:' + str(server.server_port)
-    print(url, flush=True)
-    if args.open:
-        webbrowser.open(url)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
+    app = Dashboard(args.source, targets, args.state, args.quality_report, args.usage_report)
+    serve(app, port=args.port, open_browser=args.open)
 
 
 if __name__ == '__main__':
