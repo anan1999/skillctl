@@ -89,6 +89,63 @@ class InspectTests(unittest.TestCase):
         self.assertEqual(len(report['skills']), 2)
         self.assertEqual(report['issues'][0]['path'], '.claude/skills/demo')
 
+    def test_copy_check_blocks_drift_and_passes_after_repair(self):
+        first = self.project/'.agents/skills/demo'
+        second = self.project/'.claude/skills/demo'
+        for folder in (first, second):
+            folder.mkdir(parents=True)
+            (folder/'SKILL.md').write_bytes(b'original')
+        (second/'SKILL.md').write_bytes(b'changed')
+
+        self.assertEqual(self.cli().returncode, 0)
+        result = self.cli('--check', 'copies')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('FAILED', result.stdout)
+        self.assertIn('modified: SKILL.md', result.stdout)
+        self.assertEqual((second/'SKILL.md').read_bytes(), b'changed')
+
+        (second/'SKILL.md').write_bytes(b'original')
+        result = self.cli('--check', 'copies', '--json')
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(json.loads(result.stdout)['check'], {
+            'mode':'copies', 'status':'passed', 'comparisons':1,
+            'changed_files':0, 'missing_pins':[],
+        })
+
+    def test_no_evidence_or_partial_inspection_cannot_pass(self):
+        for mode in ('copies', 'pins'):
+            result = self.cli('--check', mode, '--json')
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(json.loads(result.stdout)['check']['status'], 'incomplete')
+        for location in ('.agents', '.claude'):
+            folder = self.project/location/'skills/demo'
+            folder.mkdir(parents=True)
+            (folder/'SKILL.md').write_bytes(b'original')
+        (self.project/'skillctl.lock.json').write_text('{}')
+        result = self.cli('--check', 'copies', '--json')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout)['check']['status'], 'incomplete')
+
+    def test_pin_check_accepts_customization_then_detects_changed_or_missing_skill(self):
+        manager = Manager(self.source, self.project/'skills', self.root/'state')
+        manager.install('demo')
+        marker = manager.target/'demo/SKILL.md'
+        with marker.open('a') as stream:
+            stream.write('Keep the reviewer rule.')
+        snapshot, _ = skill_lock.capture(manager, ['demo'])
+        (self.project/'skillctl.lock.json').write_bytes(skill_lock.encode(snapshot))
+        result = self.cli('--check', 'pins')
+        self.assertEqual(result.returncode, 0, result.stdout)
+        with marker.open('a') as stream:
+            stream.write('Unexpected edit.')
+        result = self.cli('--check', 'pins')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('modified: SKILL.md', result.stdout)
+        marker.unlink()
+        result = self.cli('--check', 'pins', '--json')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout)['check']['missing_pins'], ['demo'])
+
     def test_shared_internal_link_and_external_link(self):
         folder = self.project/'.agents/skills/demo'
         folder.mkdir(parents=True)

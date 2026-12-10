@@ -33,5 +33,37 @@ jobs:
           skillctl --help
           skillctl inspect "${{ github.workspace }}" --json
           skillctl demo
+      - name: Prepare a consumer project with drift
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          project = Path(os.environ['RUNNER_TEMP']) / 'skillctl consumer'
+          for agent in ('.agents', '.claude'):
+              folder = project / agent / 'skills' / 'handoff'
+              folder.mkdir(parents=True)
+              (folder / 'SKILL.md').write_text(agent, encoding='utf-8')
+      - name: Check that the Action rejects drift
+        id: drift
+        uses: ./
+        continue-on-error: true
+        with:
+          project: ${{ runner.temp }}/skillctl consumer
+      - name: Verify rejection and reconcile the two copies
+        shell: python
+        env:
+          DRIFT_OUTCOME: ${{ steps.drift.outcome }}
+        run: |
+          import os
+          from pathlib import Path
+          if os.environ['DRIFT_OUTCOME'] != 'failure':
+              raise SystemExit('The Action should have failed on the divergent copies')
+          project = Path(os.environ['RUNNER_TEMP']) / 'skillctl consumer'
+          source = project / '.agents/skills/handoff/SKILL.md'
+          (project / '.claude/skills/handoff/SKILL.md').write_bytes(source.read_bytes())
+      - name: Check that the Action accepts the repaired project
+        uses: ./
+        with:
+          project: ${{ runner.temp }}/skillctl consumer
       - name: Run the test suite
         run: python -B -X utf8 -m unittest discover -s tests -v
