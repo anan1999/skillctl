@@ -251,6 +251,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
     sub = parser.add_subparsers(dest='command', required=True)
+    import demo
+    demo_parser = sub.add_parser('demo', help='Try an update and merge in disposable directories')
+    demo.add_arguments(demo_parser)
     import skill_init
     skill_init.add_parser(sub)
     import skill_task
@@ -304,6 +307,9 @@ def main(argv=None):
         command.add_argument('--target', help='Configured target label, not an arbitrary path')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'demo':
+            demo.run(args, demo_parser)
+            return 0
         if args.command == 'init':
             return skill_init.run(args, args.config)
         if args.command == 'lock' and args.lock_action == 'inspect':

@@ -3,7 +3,13 @@
 **The problem:** you customize an AI skill, then an upstream update threatens to
 replace your project instructions. skillctl lets you see and handle that change.
 
-With Python 3.10+ and Git installed:
+If you have uv and Git, try it in one command:
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl demo --open
+```
+
+Or use Python 3.10+ and Git from a checkout:
 
 ```sh
 git clone https://github.com/anan1999/skillctl.git

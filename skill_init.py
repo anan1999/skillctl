@@ -97,8 +97,8 @@ def quote(value):
 
 
 def next_steps(config_path, config):
-    command = 'python -X utf8 skill_manage.py --config ' + quote(config_path)
-    print('\nNext (run from your skillctl checkout):')
+    command = 'python -X utf8 ' + quote(REPO/'skill_manage.py') + ' --config ' + quote(config_path)
+    print('\nNext:')
     print('  ' + command + ' locations')
     for label in config['targets']:
         print('  ' + command + ' list --target ' + quote(label))

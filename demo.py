@@ -125,8 +125,8 @@ details {{margin-top:18px}} summary {{cursor:pointer}} dd {{margin:4px 0 12px;ov
 <div class="bottom"><span class="small" id="progress" aria-live="polite">Real file operations in disposable directories</span><button type="button" id="next" hidden>Next →</button></div>
 <details><summary>Verification evidence</summary><ul>{''.join('<li>'+escape(item)+'</li>' for item in result['checks'])}</ul><dl>{hashes}</dl>
 <p class="small">Synthetic example content; actual install, block, preview and merge checks. No agent, model or device was run. Temporary skill directories were removed after the run.</p></details>
-<div class="next"><strong>Try your own skills</strong><pre>python -X utf8 skill_manage.py init</pre>
-<p class="small">Run in the skillctl checkout. Choose your source and agent directory, then review before saving. Initialization changes no skills.</p>
+<div class="next"><strong>Try your own skills</strong><pre>skillctl init</pre>
+<p class="small">Using a source checkout? Run <code>python -X utf8 skill_manage.py init</code> there. Choose your source and agent directory, then review before saving.</p>
 <p class="small">No server. No API key. Works offline.</p></div>
 </main><script>
 const buttons = [...document.querySelectorAll('[data-step]')];
@@ -141,11 +141,12 @@ next.addEventListener('click',()=>show((step+1)%3)); next.hidden=false; show(0);
 </script></body></html>'''
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_arguments(parser):
     parser.add_argument('--output', type=Path, default=Path('skillctl-demo.html'))
     parser.add_argument('--open', action='store_true', help='Open the offline report in your browser')
-    args = parser.parse_args()
+
+
+def run(args, parser):
     output = args.output.resolve()
     if output.exists():
         parser.error('Report already exists; choose another --output filename.')
@@ -160,6 +161,12 @@ def main():
     print(output)
     if args.open:
         webbrowser.open(output.as_uri())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_arguments(parser)
+    run(parser.parse_args(), parser)
 
 
 if __name__ == '__main__':

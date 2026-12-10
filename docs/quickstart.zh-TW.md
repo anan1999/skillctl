@@ -10,7 +10,13 @@ skillctl 幫你看差異、擋下覆蓋，再讓你選擇保留或合併。
 
 準備 **Python 3.10+ 和 Git**。不用額外裝 Python 套件，也不用 API 金鑰。
 
-在終端機依序執行：
+如果你已經有 uv 和 Git，可以在可寫入的資料夾用一行試跑：
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl demo --open
+```
+
+只使用 Python 與 Git 也可以。從原始碼執行：
 
 ```sh
 git clone https://github.com/anan1999/skillctl.git
