@@ -12,7 +12,7 @@ import time
 import uuid
 
 from skillctl import fingerprint, write_json
-from skillctl_content import is_link, valid_name
+from skillctl_content import expand_system_temp_alias, is_link, valid_name
 from skill_quality import prepare, grade, digest, request_digest, parse_json, _check_plan
 
 LIMIT = 2 * 1024 * 1024
@@ -34,7 +34,7 @@ def read_object(path):
 
 
 def unlinked(path):
-    path = Path(path).absolute()
+    path = expand_system_temp_alias(Path(path).absolute())
     if any(is_link(p) for p in [path, *path.parents]):
         raise ValueError('Linked artifact paths are not supported')
     return path
