@@ -93,6 +93,12 @@ skillctl preview install skillctl-manager
 
 Read the destination and file changes in the output. To install that exact plan, run `skillctl apply YOUR_PLAN_ID` with the returned ID. With several targets, pass the same `--target "NAME"` to both commands. [Agent setup](skills/skillctl-manager/references/setup.md)
 
+## How we checked which skills Codex had read
+
+We used skillctl to install `skillctl-manager` in our own Codex setup. After previewing and applying the install, we checked every installed file against the package and its receipt. An agent then read the installed `SKILL.md` through a tool.
+
+From another working directory, we used the installed manager to search for skills by a symptom described in Chinese, query the 7-day and 30-day usage reports, and look up an existing quality evaluation. The new manager appeared in the confirmed-read records. Those counts give a lower bound on file reads. [Read the verification notes](docs/manager-verification.md#real-local-acceptance)
+
 ## What can I do with it?
 
 | When you want to… | Start here |
