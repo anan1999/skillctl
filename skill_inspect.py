@@ -18,6 +18,8 @@ def add_parser(sub):
     parser.add_argument('project', nargs='?', type=Path, default=Path('.'))
     parser.add_argument('--source', type=Path, metavar='DIR',
                         help='Compare with DIR/<skill>/SKILL.md in a local upstream collection')
+    parser.add_argument('--check', choices=('copies', 'pins'),
+                        help='Require matching copies or matching project pins; incomplete checks also exit nonzero')
     parser.add_argument('--json', action='store_true', help='Print machine-readable results')
 
 
@@ -78,7 +80,22 @@ def discover_project(project, issues):
     return folders, links
 
 
-def inspect_project(project, source=None):
+def evaluate_check(mode, rows, issues, pins):
+    field = 'copy_changes' if mode == 'copies' else 'pinned_changes'
+    compared = [row for row in rows if row[field] is not None]
+    changed = sum(len(row[field]) for row in compared)
+    missing = sorted(pins.keys() - {row['name'] for row in rows}) if mode == 'pins' else []
+    if changed or missing:
+        status = 'failed'
+    elif issues or not compared:
+        status = 'incomplete'
+    else:
+        status = 'passed'
+    return {'mode': mode, 'status': status, 'comparisons': len(compared),
+            'changed_files': changed, 'missing_pins': missing}
+
+
+def inspect_project(project, source=None, *, check=None):
     project = path_value(project)
     if not project.is_dir():
         raise ValueError('Project directory does not exist: ' + str(project))
@@ -148,13 +165,41 @@ def inspect_project(project, source=None):
                 row['upstream'] = evidence
         except (ValueError, OSError) as error:
             issues.append({'path': path, 'reason': str(error)})
-    return {'project': str(project), 'locations': LOCATIONS, 'skills': rows, 'aliases': aliases, 'issues': issues}
+    report = {'project': str(project), 'locations': LOCATIONS, 'skills': rows, 'aliases': aliases, 'issues': issues}
+    if check is not None:
+        report['check'] = evaluate_check(check, rows, issues, pins)
+    return report
+
+
+def print_check(report):
+    check = report['check']
+    mode = check['mode']
+    print(f"Skill check ({mode}): {check['status'].upper()} | comparisons: {check['comparisons']} | "
+          f"file differences: {check['changed_files']}")
+    for row in report['skills']:
+        changes = row['copy_changes'] if mode == 'copies' else row['pinned_changes']
+        if changes:
+            reference = row['compared_copy'] if mode == 'copies' else 'skillctl.lock.json'
+            print(f"  {row['path']} compared with {reference}")
+            for change in changes:
+                print(f"    {change['change']}: {change['file']}")
+    for name in check['missing_pins']:
+        print(f"  Missing pinned skill in inspected locations: {name}")
+    for issue in report['issues']:
+        print(f"  Could not inspect {issue['path']}: {issue['reason']}")
+    if not check['comparisons']:
+        if mode == 'copies':
+            print('No same-name skill copies to compare. Shared links refer to one copy.')
+        else:
+            print('No installed copies were compared with a validated project skillctl.lock.json.')
 
 
 def run(args):
-    report = inspect_project(args.project, args.source)
+    report = inspect_project(args.project, args.source, check=args.check)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.check:
+        print_check(report)
     else:
         print('Project:', report['project'])
         print(f"Found {len(report['skills'])} skill copies.")
@@ -188,4 +233,6 @@ def run(args):
             print('To compare unknown skills, rerun with --source DIR, where DIR contains the upstream skill folders.')
         elif any(row['upstream_changes'] for row in report['skills']):
             print('Review the listed files before applying an upstream update.')
+    if args.check:
+        return 0 if report['check']['status'] == 'passed' else 1
     return 1 if report['issues'] else 0

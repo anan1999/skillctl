@@ -1,0 +1,31 @@
+name: Check project skills
+description: Check same-name skill copies or project lockfile pins for drift
+inputs:
+  project:
+    description: Project directory to inspect, relative to the checkout or absolute
+    default: '.'
+  check:
+    description: Compare same-name skill copies (copies) or enforce project lockfile contents (pins)
+    default: copies
+runs:
+  using: composite
+  steps:
+    - shell: python
+      env:
+        SKILLCTL_PROJECT: ${{ inputs.project }}
+        SKILLCTL_CHECK: ${{ inputs.check }}
+      run: |
+        import os
+        from pathlib import Path
+        import subprocess
+        import sys
+
+        cli = Path(os.environ['GITHUB_ACTION_PATH']) / 'skill_manage.py'
+        result = subprocess.run(
+            [sys.executable, '-EsB', '-X', 'utf8', str(cli), 'inspect',
+             '--check=' + os.environ['SKILLCTL_CHECK'], '--', os.environ['SKILLCTL_PROJECT']],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8',
+        )
+        # Keep names from the inspected checkout literal in the Actions log.
+        print(result.stdout.replace('::', ': :').replace('##[', '# #['), end='')
+        sys.exit(result.returncode)

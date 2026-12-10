@@ -26,6 +26,10 @@ skillctl inspect . --source ../team-skills/skills
 
 The report lists files added, modified or removed relative to that local copy. An upstream marked **unknown** needs a reference before edits can be identified. Use `--json` for the per-file results. Differences exit successfully; incomplete inspections report the paths that need attention.
 
+## Catch skill drift in pull requests
+
+If a PR updates the Claude copy of a skill and leaves the Codex copy behind, the skillctl GitHub Action names the differing files and fails the check. A team with a committed lockfile can instead check its pinned contents, including approved customizations. [Copy the workflow into your project](docs/pull-request-checks.md)
+
 ## Try it on disposable skills
 
 With **uv** and **Git** installed, run this from a writable directory:
