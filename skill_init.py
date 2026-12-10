@@ -6,7 +6,7 @@ import shlex
 import sys
 
 from skillctl import AGENTS, Manager
-from skillctl_content import is_link
+from skillctl_content import expand_system_temp_alias, is_link
 
 
 REPO = Path(__file__).resolve().parent
@@ -28,7 +28,7 @@ def path_value(value):
     value = str(value).strip()
     if not value:
         raise ValueError('A path cannot be empty')
-    path = Path(value).expanduser().absolute()
+    path = expand_system_temp_alias(Path(value).expanduser().absolute())
     # Do not silently turn a selected alias into a different installation.
     if any(is_link(part) for part in (path, *path.parents)):
         raise ValueError('Choose a real path, not a link: ' + str(path))
@@ -97,8 +97,8 @@ def quote(value):
 
 
 def next_steps(config_path, config):
-    command = 'python -X utf8 skill_manage.py --config ' + quote(config_path)
-    print('\nNext (run from your skillctl checkout):')
+    command = 'python -X utf8 ' + quote(REPO/'skill_manage.py') + ' --config ' + quote(config_path)
+    print('\nNext:')
     print('  ' + command + ' locations')
     for label in config['targets']:
         print('  ' + command + ' list --target ' + quote(label))

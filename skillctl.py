@@ -16,6 +16,9 @@ import uuid
 from skillctl_content import discover, is_link, merge_trees, text_diff, valid_name
 
 
+IGNORE_BYTECODE = shutil.ignore_patterns('__pycache__', '*.pyc', '*.pyo')
+
+
 AGENTS = {
     'pi': {'project': '.pi/skills', 'user': '.pi/agent/skills', 'invoke': '/skill:'},
     'codex': {'project': '.agents/skills', 'user': '.agents/skills', 'invoke': '$'},
@@ -71,9 +74,25 @@ def read_json(path):
 
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
-    temp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    os.replace(temp, path)
+    # Snapshot directories can already be close to the Windows path limit.
+    # Reserve a short sibling exclusively and keep the caller's normal umask.
+    while True:
+        temp = path.with_name(uuid.uuid4().hex[:12] + '.tmp')
+        if temp == path:
+            continue
+        try:
+            stream = temp.open('x', encoding='utf-8')
+        except FileExistsError:
+            continue
+        break
+    try:
+        with stream:
+            json.dump(value, stream, ensure_ascii=False, indent=2)
+            stream.write('\n')
+        os.replace(temp, path)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
 
 
 def fingerprint(path):
@@ -139,8 +158,7 @@ def replace_directory(destination, source):
     try:
         if source is not None:
             fingerprint(source)  # reject links before copying
-            shutil.copytree(source, temp, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '*.pyo'))
+            shutil.copytree(source, temp, dirs_exist_ok=True, ignore=IGNORE_BYTECODE)
         if destination.exists():
             os.replace(destination, old)
             moved = True
@@ -422,11 +440,11 @@ class Manager:
         transaction.mkdir(parents=True)
         backup = transaction / 'skill'
         if current is not None:
-            shutil.copytree(destination, backup)
+            shutil.copytree(destination, backup, ignore=IGNORE_BYTECODE)
         base = transaction / 'upstream'
         upstream_files = fingerprint(upstream) if upstream is not None else None
         if upstream is not None:
-            shutil.copytree(upstream, base)
+            shutil.copytree(upstream, base, ignore=IGNORE_BYTECODE)
             if fingerprint(base) != upstream_files:
                 raise ValueError('Upstream changed while snapshotting')
         record = {'backup': str(backup) if current is not None else None,
@@ -621,7 +639,7 @@ class Manager:
             self.verify_preview(name, expected, 'rollback')
             # Compensation snapshot if registry persistence fails after replacement.
             compensation = self.state / 'snapshots' / uuid.uuid4().hex
-            shutil.copytree(destination, compensation)
+            shutil.copytree(destination, compensation, ignore=IGNORE_BYTECODE)
             replace_directory(destination, backup)
             try:
                 if record['previous_receipt'] is None:

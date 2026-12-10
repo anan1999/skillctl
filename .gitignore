@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .demo/
 skillctl-demo.html
+/build/
+/dist/
+/*.egg-info/

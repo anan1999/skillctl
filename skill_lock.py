@@ -13,7 +13,7 @@ import unicodedata
 import uuid
 
 from skillctl import fingerprint, replace_directory
-from skillctl_content import is_link, valid_name
+from skillctl_content import expand_system_temp_alias, is_link, valid_name
 from skill_quality import parse_json
 
 FORMAT = 'skillctl-project-lock'
@@ -33,7 +33,7 @@ def digest(data):
 
 
 def safe_path(value):
-    path = Path(value).expanduser().absolute()
+    path = expand_system_temp_alias(Path(value).expanduser().absolute())
     if any(is_link(p) for p in (path, *path.parents)):
         raise ValueError('Use an ordinary path, not a link: ' + str(path))
     return path.resolve()

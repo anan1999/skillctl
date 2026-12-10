@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillctl"
+version = "0.1.0"
+description = "Update agent skills while preserving local instructions."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["agent-skills", "codex", "claude-code", "cursor"]
+
+[project.urls]
+Repository = "https://github.com/anan1999/skillctl"
+Issues = "https://github.com/anan1999/skillctl/issues"
+
+[project.scripts]
+skillctl = "skillctl_app.cli:main"
+
+[tool.setuptools]
+packages = ["skillctl_app"]
+package-dir = {skillctl_app = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+skillctl_app = [
+  "README.md", "catalog.json", "skill_dashboard.html", "skill_dashboard.css",
+  "skill_dashboard.js", "skill_tasks.css", "skill_tasks.js",
+  "skills/*/SKILL.md", "skills/*/agents/*.yaml", "skills/*/scripts/*.py",
+  "skills/*/references/*.md", "docs/*.md", "docs/*.png", "quality/*.json",
+  "quality/helper_smoke.py",
+]

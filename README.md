@@ -1,20 +1,25 @@
 # skillctl
 
-**Update your AI skills. Keep your changes.**
+Update the `SKILL.md` files you use with **Claude Code, Codex, Cursor and Pi** while keeping your project rules.
 
-You customize a skill for your project. Its upstream version changes.
-skillctl shows what changed, protects your instructions from being overwritten,
-and lets you preview a merge or keep your local version.
+Say you add “always name the reviewer” to a handoff skill. A new upstream version changes the handoff format. An ordinary update stops before overwriting your rule. Preview the merge, see both edits, then decide what to apply.
 
-Works with local skill directories for **Codex, Pi / Orca Pi Chat, Claude Code
-and Cursor**. Run it when you need it. No running service or API key is needed
-for setup, installation or update management.
+[Read the walkthrough](docs/demo.md) · [繁體中文快速入門](docs/quickstart.zh-TW.md) · [CLI guide](docs/guide.md)
 
-[30-second walkthrough](docs/demo.md) · [Full reference](docs/guide.md)
+![Demo report showing the local reviewer rule and the upstream release-notes heading after a merge](docs/demo-preview.png)
 
-## See it in 30 seconds
+## Try it on disposable skills
 
-Requires **Python 3.10+ and Git**. No Python packages to install.
+With **uv** and **Git** installed, run this from a writable directory:
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl demo --open
+```
+
+The demo runs five file checks in temporary directories, then opens `skillctl-demo.html`. Your installed skills stay untouched. To run in a terminal only, omit `--open`. Run it again with `--output another-report.html` to keep both reports.
+
+<details>
+<summary>Use Python 3.10+ and Git from a source checkout</summary>
 
 ```sh
 git clone https://github.com/anan1999/skillctl.git
@@ -22,148 +27,49 @@ cd skillctl
 python -X utf8 demo.py --open
 ```
 
-The demo uses two temporary directories. It never touches your installed skills.
+For the management commands below, replace `skillctl` with `python -X utf8 skill_manage.py`. The checkout runs with the Python standard library.
 
-| You do this | skillctl does this |
+</details>
+
+## Use it on your own skills
+
+Install the CLI in a persistent environment so your saved configuration can keep using its bundled example skills:
+
+```sh
+uv tool install git+https://github.com/anan1999/skillctl.git
+skillctl init
+skillctl locations
+```
+
+During setup, choose the folder containing your upstream skills and the folder your agent reads. Review the paths before saving. Setup writes a configuration file. Your skills only change when you apply a plan. [Setup guide](docs/initialization.md)
+
+With the bundled examples and a single target, try:
+
+```sh
+skillctl preview install skillctl-manager
+```
+
+Read the destination and file changes in the output. To install that exact plan, run `skillctl apply YOUR_PLAN_ID` with the returned ID. With several targets, pass the same `--target "NAME"` to both commands. [Agent setup](skills/skillctl-manager/references/setup.md)
+
+## What can I do with it?
+
+| When you want to… | Start here |
 | --- | --- |
-| Add a project rule to a skill | Detects the change in `SKILL.md` |
-| Try an upstream update | Blocks replacement and explains which file differs |
-| Preview and apply a merge | Keeps your rule and adds the independent upstream change |
-
-![Actual demo report showing both instructions preserved](docs/demo-preview.png)
-
-The offline report walks through **your change → blocked update → merged result**.
-It performs real file operations with example content, then removes the temporary
-skill directories. It does not run an AI agent or prove skill behavior.
-If a browser doesn't open, open the printed HTML path yourself.
-To repeat, choose another filename: `python -X utf8 demo.py --output demo-again.html --open`.
-
-## Set up your own skills
-
-From this checkout:
-
-```sh
-python -X utf8 skill_manage.py init
-```
-
-The guide asks you to:
-
-1. **Choose a source** — your local upstream skills folder. Press Enter to try the bundled examples.
-2. **Choose where your agent reads skills** — existing standard folders appear first; select a project, user or custom location.
-3. **Review and save** — see the exact paths before one configuration file is written.
-
-Already used skillctl? Keep the original receipts directory when prompted.
-Existing configuration is displayed and left unchanged. Initialization doesn't
-install, adopt or update any skills.
-
-Then inspect the configured locations and available skills:
-
-```sh
-python -X utf8 skill_manage.py locations
-python -X utf8 skill_manage.py list
-```
-
-For multiple locations, copy the exact `list --target ...` command printed by
-setup. Missing usage or quality reports remain unavailable or untested.
-
-[Setup options, cancellation and existing configurations](docs/initialization.md)
-
-## Ask your agent to manage skills
-
-Using the bundled source and a single configured target, preview installation
-of the manager skill:
-
-```sh
-python -X utf8 skill_manage.py preview install skillctl-manager
-```
-
-Review its destination and changes, then use the returned `plan_id`:
-
-```sh
-python -X utf8 skill_manage.py apply YOUR_PLAN_ID
-```
-
-With multiple targets, add the **same** `--target "NAME"` to both commands.
-If your source is your own skills collection, see the
-[manager installation guide](skills/skillctl-manager/references/setup.md).
-
-In a new agent session, ask:
-
-> Read the installed skillctl-manager SKILL.md. Show my skills and explain
-> which updates would overwrite local changes. Preview only.
-
-Installation confirms files are present. To confirm your agent loaded the skill,
-check its tool history for a successful read of that `SKILL.md`.
-
-## Go further when you need it
-
-### Pin a project's skills and restore them elsewhere
-
-Capture the installed versions, including your local instructions, in one
-portable `skillctl.lock.json`. Preview first, then apply the returned plan:
-
-```sh
-python -X utf8 skill_manage.py lock create --file /path/to/project/skillctl.lock.json --target "Project"
-python -X utf8 skill_manage.py lock apply PLAN_ID --target "Project"
-```
-
-On another machine, configure its target, copy the lockfile, and preview a restore:
-
-```sh
-python -X utf8 skill_manage.py lock restore --file /path/to/project/skillctl.lock.json --target "Project"
-python -X utf8 skill_manage.py lock apply PLAN_ID --target "Project"
-python -X utf8 skill_manage.py lock check --file /path/to/project/skillctl.lock.json --target "Project"
-```
-
-Snapshots restore offline without the original source path. Destination edits
-block the batch; explicit `--keep-local` skips conflicting copies and reports
-any remaining differences. Unlisted skills stay untouched. The lockfile includes
-full skill content, so review it before sharing. It pins files, not AI behavior
-or runtime dependencies.
-
-Try `python -X utf8 lock_demo.py` for a disposable two-machine walkthrough.
-[Lockfile guide and limitations](docs/project-lockfile.md)
-
-### Find out whether a skill helps a task
-
-Try the experimental on-demand workflow with `python -B -X utf8 task_demo.py`.
-It compares candidate skills with a no-skill baseline on copied Python projects,
-remembers failed checks, and replays a passing recipe with different inputs.
-Inspect per-file diffs and per-check results before adopting anything.
-
-The demo uses a deterministic fixture. An explicitly configured model adapter
-can generate real proposals; local Python checks then run on the result copies.
-This is not native harness automation or an OS sandbox. No daemon or automatic
-installation is required. [Task trials, guards and recipes](docs/task-trials.md)
-
-### Other workflows
-
-| I want to… | Start here |
-| --- | --- |
+| Update a customized skill and inspect conflicts | [Diff, keep, merge and rollback](docs/guide.md#understand-and-resolve-a-blocked-update) |
+| Pin this project’s skills and restore them on another machine | [Portable lockfiles](docs/project-lockfile.md) |
 | Bring existing skills under management | [Scan and adopt](docs/guide.md#manage-the-skills-you-already-have) |
-| Keep, merge or undo local changes | [Resolve a blocked update](docs/guide.md#understand-and-resolve-a-blocked-update) |
-| Choose a harness or diagnose paths | [Targets and doctor](docs/guide.md#choose-an-agent) |
-| Use an optional local management page | [Dashboard overview](docs/guide.md#local-management-page) |
-| Check 7 / 30-day usage and quality | [Usage and its limits](docs/guide.md#usage-and-quality-together) |
-| Record lessons or compare skill versions | [Learning and comparison](docs/guide.md#capture-lessons-and-compare-skill-versions-without-a-server) |
+| See which skills Codex has actually read | [Usage evidence and its limits](docs/guide.md#usage-and-quality-together) |
+| Compare a skill with a no-skill baseline on copied projects | [Experimental task trials](docs/task-trials.md) |
+| Manage skills through a local web page | [Dashboard](docs/guide.md#local-management-page) |
 
-Usage is a lower bound of confirmed Codex `SKILL.md` reads, not successful tasks.
-Quality reports are version-bound text checks, not real-world certification.
-Conflicting edits need a decision; skillctl doesn't silently resolve them.
-[Architecture and full CLI reference](docs/guide.md#architecture)
+Installation and updates work locally with Python and Git. Lockfiles contain the skill contents, including local edits, so review them before sharing. An observed file read measures loading. To evaluate the result of a task, use a task-specific check.
 
 ## Verification and feedback
 
-[Onboarding checks](docs/onboarding-verification.md) ·
-[Complex workflow checks](docs/workflow-verification.md) ·
-[Earlier Windows / live-agent checks](docs/windows-verification.md)
+The [test workflow](.github/workflows/checks.yml) installs the package, runs the demo outside the checkout, and runs the test suite on Linux, Windows and macOS. From a checkout, run the suite with:
 
 ```sh
 python -B -m unittest discover -s tests -v
 ```
 
-Tried it? [Open an issue](https://github.com/anan1999/skillctl/issues) with your
-agent, OS, the step that confused you and what you expected.
-Remove private paths, skill content and credentials before sharing.
-
-[MIT license](LICENSE)
+If an update surprises you, [open an issue](https://github.com/anan1999/skillctl/issues) with your OS, the command, and what you expected to happen. Redact private paths and skill contents. [MIT license](LICENSE)

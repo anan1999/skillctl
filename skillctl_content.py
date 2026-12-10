@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import sys
 import subprocess
 import tempfile
 
@@ -13,6 +14,16 @@ def is_link(path):
         return False
     return path.is_symlink() or bool(
         getattr(path.lstat(), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def expand_system_temp_alias(path):
+    """Expand macOS's standard /tmp and /var prefix before checking for links."""
+    if sys.platform == 'darwin' and len(path.parts) > 2 and path.parts[1] in ('tmp', 'var'):
+        alias = Path('/') / path.parts[1]
+        physical = Path('/private') / alias.name
+        if alias.is_symlink() and alias.parent / alias.readlink() == physical:
+            return physical.joinpath(*path.parts[2:])
+    return path
 
 
 def valid_name(name):
