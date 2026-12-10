@@ -18,6 +18,18 @@ uvx --from git+https://github.com/anan1999/skillctl.git skillctl inspect .
 
 See the skills under `skills/`, `.agents/skills/`, `.claude/skills/`, `.cursor/skills/` and `.pi/skills/`. When two folders contain the same skill name, see which files differ between copies, even without an upstream. Links to a discovered copy appear as aliases. Inspection reads the project without running its skills or creating configuration. If the project contains a `skillctl.lock.json`, it compares each same-named copy with the pinned files and any recorded upstream snapshot.
 
+If inspection reports `modified: SKILL.md`, add `--diff` to the same command to see the actual instructions. For example, two copies of a handoff skill might differ by one rule:
+
+```diff
+--- .agents/skills/handoff/SKILL.md
++++ .claude/skills/handoff/SKILL.md
+@@ -1 +1 @@
+-Ask the reviewer.
++Ask the release lead.
+```
+
+The minus line comes from the comparison copy and the plus line from the inspected copy. You decide which rule belongs in each location. Plain inspection and the default GitHub Action show filenames only.
+
 Already have a local upstream checkout? For a one-time run, pass the directory containing its skill folders:
 
 ```sh

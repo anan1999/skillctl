@@ -16,6 +16,8 @@ uvx --from git+https://github.com/anan1999/skillctl.git skillctl inspect .
 
 這會唯讀列出專案內標準目錄和 `skills/` 的技能。同名副本會逐檔比對，即使沒有上游也能看出差異；指向已發現副本的連結會另外標示。有 `skillctl.lock.json` 時會分別比對專案鎖定內容與已記錄的上游快照。若顯示 `upstream unknown`，可加 `--source 路徑`，指向本機上游存放各 skill 子目錄的資料夾。加 `--json` 可取出逐檔差異。
 
+若看到 `modified: SKILL.md`，在同一條 `inspect .` 指令後加 `--diff`，就能看到是哪條規則不同。`---` 與 `+++` 列出比較的兩邊；`-` 是參照內容，`+` 是目前副本的內容。可直接比對同名副本，也支援本機上游與 lockfile 內的快照。
+
 ## 在團隊的 PR 檢查 skills
 
 如果 Claude 與 Codex 應共用相同規則，在已安裝 CLI 的專案環境執行 `skillctl inspect . --check copies`。若沿用上方的 `uvx` 指令，在 `inspect .` 後加上 `--check copies` 即可。同名副本有差異時，會列出檔名並回傳非零狀態。若專案已有 `skillctl.lock.json`，可改用 `--check pins` 檢查先前核准的內容。查無可比對的資料時，檢查會標示未完成。將範例 workflow 加進自己的 repo 後，每個 PR 都會執行相同檢查。[GitHub Actions 設定範例](pull-request-checks.md)

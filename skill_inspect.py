@@ -1,5 +1,6 @@
 """Inspect project-local skills and compare them with available file evidence."""
 from collections import Counter
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,7 @@ from pathlib import Path
 import skill_lock
 from skill_init import path_value
 from skillctl import AGENTS, fingerprint
-from skillctl_content import is_link
+from skillctl_content import MAX_TEXT_BYTES, is_link, text_diff
 
 
 LOCATIONS = tuple(dict.fromkeys(['skills', *(agent['project'] for agent in AGENTS.values())]))
@@ -20,20 +21,47 @@ def add_parser(sub):
                         help='Compare with DIR/<skill>/SKILL.md in a local upstream collection')
     parser.add_argument('--check', choices=('copies', 'pins'),
                         help='Require matching copies or matching project pins; incomplete checks also exit nonzero')
+    parser.add_argument('--diff', action='store_true', help='Show changed lines from the reference to the project copy')
     parser.add_argument('--json', action='store_true', help='Print machine-readable results')
 
 
-def differences(current, reference):
+@dataclass
+class Snapshot:
+    """File hashes and their source for optional, on-demand line previews."""
+    label: str
+    hashes: dict
+    folder: Path | None = None
+    objects: dict | None = None
+
+    def content(self, name):
+        sha = self.hashes.get(name)
+        if sha is None:
+            return None
+        if self.folder is None:
+            return self.objects[sha]
+        path = skill_lock.safe_path(self.folder / name)
+        with path.open('rb') as stream:
+            data = stream.read(MAX_TEXT_BYTES + 1)
+        if len(data) <= MAX_TEXT_BYTES and skill_lock.digest(data) != sha:
+            raise ValueError(f'{name} changed during inspection; rerun to see its diff')
+        return data
+
+
+def differences(current, reference, include_diff):
     changes = []
-    for name in sorted(current.keys() | reference.keys()):
-        if current.get(name) == reference.get(name):
+    for name in sorted(current.hashes.keys() | reference.hashes.keys()):
+        if current.hashes.get(name) == reference.hashes.get(name):
             continue
         change = 'modified'
-        if name not in reference:
+        if name not in reference.hashes:
             change = 'added'
-        elif name not in current:
+        elif name not in current.hashes:
             change = 'removed'
-        changes.append({'file': name, 'change': change})
+        item = {'file': name, 'change': change}
+        if include_diff:
+            item.update(text_diff(reference.content(name), current.content(name),
+                                  f'{reference.label}/{name}', f'{current.label}/{name}'))
+        changes.append(item)
     return changes
 
 
@@ -95,7 +123,7 @@ def evaluate_check(mode, rows, issues, pins):
             'changed_files': changed, 'missing_pins': missing}
 
 
-def inspect_project(project, source=None, *, check=None):
+def inspect_project(project, source=None, *, check=None, include_diff=False):
     project = path_value(project)
     if not project.is_dir():
         raise ValueError('Project directory does not exist: ' + str(project))
@@ -105,11 +133,11 @@ def inspect_project(project, source=None, *, check=None):
             raise ValueError('Upstream skill collection does not exist: ' + str(source))
 
     rows, issues = [], []
-    pins = {}
+    pins, objects = {}, {}
     lock = project/'skillctl.lock.json'
     if is_link(lock) or lock.exists():
         try:
-            value, _, _ = skill_lock.load(lock)
+            value, objects, _ = skill_lock.load(lock)
             pins = {entry['name']: entry for entry in value['skills']}
         except (OSError, ValueError, KeyError, TypeError) as error:
             issues.append({'path': lock.name, 'reason': str(error)})
@@ -142,17 +170,20 @@ def inspect_project(project, source=None, *, check=None):
                 issues.append({'path': path, 'reason': 'Linked upstream skill skipped'})
             if not (pin or has_source or counts[name] > 1):
                 continue
-            current = fingerprint(folder)
-            if current is None:
+            hashes = fingerprint(folder)
+            if hashes is None:
                 raise ValueError('Skill disappeared during inspection')
+            current = Snapshot(path, hashes, folder=folder)
             if counts[name] > 1:
                 if name in peers:
-                    row['compared_copy'], first = peers[name]
-                    row['copy_changes'] = differences(current, first)
+                    first = peers[name]
+                    row['copy_changes'] = differences(current, first, include_diff and check != 'pins')
+                    row['compared_copy'] = first.label
                 else:
-                    peers[name] = (path, current)
+                    peers[name] = current
             if pin:
-                row['pinned_changes'] = differences(current, pin['files'])
+                reference = Snapshot(f'skillctl.lock.json/pinned/{name}', pin['files'], objects=objects)
+                row['pinned_changes'] = differences(current, reference, include_diff and check != 'copies')
             if has_source:
                 if other.samefile(folder):
                     raise ValueError('Selected upstream is the inspected copy')
@@ -161,7 +192,11 @@ def inspect_project(project, source=None, *, check=None):
                     raise ValueError('Upstream skill disappeared during inspection')
                 evidence = 'local upstream folder'
             if upstream is not None:
-                row['upstream_changes'] = differences(current, upstream)
+                if has_source:
+                    reference = Snapshot(f'upstream/{name}', upstream, folder=other)
+                else:
+                    reference = Snapshot(f'skillctl.lock.json/upstream/{name}', upstream, objects=objects)
+                row['upstream_changes'] = differences(current, reference, include_diff and check is None)
                 row['upstream'] = evidence
         except (ValueError, OSError) as error:
             issues.append({'path': path, 'reason': str(error)})
@@ -169,6 +204,17 @@ def inspect_project(project, source=None, *, check=None):
     if check is not None:
         report['check'] = evaluate_check(check, rows, issues, pins)
     return report
+
+
+def print_changes(changes, indent):
+    for item in changes:
+        print(f"{indent}{item['change']}: {item['file']}")
+        if 'diff' in item:
+            patch = item['diff'] or 'Binary, non-UTF-8 or large file; line diff unavailable.'
+            for line in patch.rstrip('\n').split('\n'):
+                # File text can contain terminal control characters.
+                line = ''.join(c if c.isprintable() or c == '\t' else ascii(c)[1:-1] for c in line)
+                print(indent + '  ' + line)
 
 
 def print_check(report):
@@ -181,8 +227,7 @@ def print_check(report):
         if changes:
             reference = row['compared_copy'] if mode == 'copies' else 'skillctl.lock.json'
             print(f"  {row['path']} compared with {reference}")
-            for change in changes:
-                print(f"    {change['change']}: {change['file']}")
+            print_changes(changes, '    ')
     for name in check['missing_pins']:
         print(f"  Missing pinned skill in inspected locations: {name}")
     for issue in report['issues']:
@@ -195,7 +240,7 @@ def print_check(report):
 
 
 def run(args):
-    report = inspect_project(args.project, args.source, check=args.check)
+    report = inspect_project(args.project, args.source, check=args.check, include_diff=args.diff)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.check:
@@ -212,18 +257,15 @@ def run(args):
             else:
                 status = f"{len(changes)} file(s) differ from {row['upstream']}"
             print(f"  {row['path']}  |  {status}")
-            for item in changes or []:
-                print(f"    {item['change']}: {item['file']}")
+            print_changes(changes or [], '    ')
             if row['pinned_changes'] is not None:
                 count = len(row['pinned_changes'])
                 print('    Project pin: ' + (f'{count} file(s) differ' if count else 'matches'))
-                for item in row['pinned_changes']:
-                    print(f"      {item['change']}: {item['file']}")
+                print_changes(row['pinned_changes'], '      ')
             if row['compared_copy'] is not None:
                 count = len(row['copy_changes'])
                 print(f"    Compared with {row['compared_copy']}: " + (f'{count} file(s) differ' if count else 'matches'))
-                for item in row['copy_changes']:
-                    print(f"      {item['change']}: {item['file']}")
+                print_changes(row['copy_changes'], '      ')
         for alias in report['aliases']:
             print(f"  {alias['path']} -> {alias['target']} (shared copy)")
         for issue in report['issues']:
@@ -235,6 +277,11 @@ def run(args):
             print('To compare unknown skills, rerun with --source DIR, where DIR contains the upstream skill folders.')
         elif any(row['upstream_changes'] for row in report['skills']):
             print('Review the listed files before applying an upstream update.')
+    if not args.diff and not args.json:
+        fields = {'pins': ('pinned_changes',), 'copies': ('copy_changes',),
+                  None: ('pinned_changes', 'copy_changes', 'upstream_changes')}
+        if any(row[field] for row in report['skills'] for field in fields[args.check]):
+            print('Add --diff to see which lines changed.')
     if args.check:
         return 0 if report['check']['status'] == 'passed' else 1
     return 1 if report['issues'] else 0

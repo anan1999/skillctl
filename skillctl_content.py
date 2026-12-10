@@ -47,10 +47,13 @@ def discover(root):
     return sorted(found)
 
 
+MAX_TEXT_BYTES = 1024 * 1024
+
+
 def text_content(data):
     if data is None:
         return ''
-    if b'\0' in data or len(data) > 1024 * 1024:
+    if b'\0' in data or len(data) > MAX_TEXT_BYTES:
         return None
     try:
         return data.decode('utf-8-sig')
