@@ -14,6 +14,9 @@ const setup=`import sys\nfrom pathlib import Path\nfrom skillctl import Manager\
   const page=await context.newPage(),errors=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push({url:r.url(),method:r.method(),body:r.postData()||''}));
   const ready=()=>page.waitForFunction(()=>!document.querySelector('#refresh').disabled);
+  await page.goto(url+'/#library');await ready();
+  assert(await page.locator('#workspace').isVisible(),'CLI opens the skill library');
+  await page.goto('about:blank');
   await page.goto(url);await ready();
   assert(await page.locator('#task-start').isVisible(),'start screen default');
   assert(await page.locator('#workspace').isHidden(),'library initially hidden');

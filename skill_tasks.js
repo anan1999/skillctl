@@ -228,6 +228,6 @@ $('task-skill').addEventListener('click', () => {
   showView('library');
   task(() => selectSkill(row));
 });
-showView('start');
+showView(location.hash === '#library' ? 'library' : 'start');
 syncTaskState();
 })();

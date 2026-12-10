@@ -82,19 +82,20 @@ comparison and authorized publication fit together.
 
 ## Local management page
 
-From the root of a skillctl source checkout, start the local dashboard with disposable skills:
+With the CLI installed, start the local dashboard with disposable skills:
 
 ```sh
-python dashboard_demo.py --open
+skillctl dashboard --demo --open
 ```
 
-The initial screen offers a guided, read-only log-analysis prompt workflow.
-Choose **管理技能** (Manage skills), then `adopt-demo` to preview and adopt an existing copy, `merge-demo` to combine
+The CLI opens **管理技能** (Manage skills). Select `adopt-demo` to preview and adopt an existing copy, `merge-demo` to combine
 non-overlapping edits, or `conflict-demo` to inspect a blocked merge and choose
 keep-local instead. All demo files live in a temporary directory; stop the demo
 with Ctrl+C to clean them up.
 
-Manage real project skills with the same receipt/state directory as the CLI:
+After `skillctl init`, run `skillctl dashboard --open` to use the saved source, targets, receipts and optional reports. For a custom configuration, put `--config PATH` before `dashboard`. Omit `--open` to print the local URL and open it yourself.
+
+From a source checkout, `python -X utf8 skill_manage.py dashboard --demo --open` runs the same demo. For explicit directories instead of saved configuration, the standalone script accepts:
 
 ```sh
 python skill_dashboard.py --source /path/to/upstream --project /path/to/project --agent pi --agent codex --open

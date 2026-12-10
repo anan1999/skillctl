@@ -1,4 +1,4 @@
-"""One-shot skill management for agents. No HTTP server or background process."""
+"""Manage agent skills locally. Use dashboard to open the interactive management page."""
 import argparse
 import json
 import math
@@ -254,6 +254,9 @@ def main(argv=None):
     import demo
     demo_parser = sub.add_parser('demo', help='Try an update and merge in disposable directories')
     demo.add_arguments(demo_parser)
+    dashboard = sub.add_parser('dashboard', help='Serve the local skill management page')
+    dashboard.add_argument('--demo', action='store_true', help='Use disposable example skills without configuration')
+    dashboard.add_argument('--open', action='store_true', help='Open the dashboard in your browser')
     import skill_init
     skill_init.add_parser(sub)
     import skill_inspect
@@ -309,6 +312,21 @@ def main(argv=None):
         command.add_argument('--target', help='Configured target label, not an arbitrary path')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'dashboard':
+            from skill_dashboard import Dashboard, serve
+            if args.demo:
+                from dashboard_demo import build_demo
+                from tempfile import TemporaryDirectory
+                with TemporaryDirectory(prefix='skillctl-dashboard-demo-') as directory:
+                    serve(build_demo(Path(directory)), open_browser=args.open, start_in_library=True)
+            else:
+                if not args.config.exists():
+                    parser.error('Run skillctl init first, or try skillctl dashboard --demo')
+                config = load_config(args.config)
+                app = Dashboard(config['source'], config['targets'].items(), config['state'],
+                                config.get('quality_report'), config.get('usage_report'))
+                serve(app, open_browser=args.open, start_in_library=True)
+            return 0
         if args.command == 'inspect':
             return skill_inspect.run(args)
         if args.command == 'demo':

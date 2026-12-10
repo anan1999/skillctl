@@ -40,6 +40,14 @@ uvx --from git+https://github.com/anan1999/skillctl.git skillctl demo --open
 
 The demo runs five file checks in temporary directories, then opens `skillctl-demo.html`. Your installed skills stay untouched. To run in a terminal only, omit `--open`. Run it again with `--output another-report.html` to keep both reports.
 
+To try the interactive management page with disposable skills:
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl dashboard --demo --open
+```
+
+Select **merge-demo** and **預覽合併更新** to see how your local edit combines with the upstream change. Stop the dashboard with Ctrl+C.
+
 <details>
 <summary>Use Python 3.10+ and Git from a source checkout</summary>
 
@@ -82,13 +90,13 @@ Read the destination and file changes in the output. To install that exact plan,
 | Bring existing skills under management | [Scan and adopt](docs/guide.md#manage-the-skills-you-already-have) |
 | See which skills Codex has actually read | [Usage evidence and its limits](docs/guide.md#usage-and-quality-together) |
 | Compare a skill with a no-skill baseline on copied projects | [Experimental task trials](docs/task-trials.md) |
-| Manage skills through a local web page | [Launch the dashboard from a source checkout](docs/guide.md#local-management-page) |
+| Manage skills through a local web page | [Open your configured locations with `skillctl dashboard --open`](docs/guide.md#local-management-page) |
 
 Installation and updates work locally with Python and Git. Lockfiles contain the skill contents, including local edits, so review them before sharing. An observed file read measures loading. To evaluate the result of a task, use a task-specific check.
 
 ## Verification and feedback
 
-The [test workflow](.github/workflows/checks.yml) installs the package, runs the demo outside the checkout, and runs the test suite on Linux, Windows and macOS. From a checkout, run the suite with:
+CI checks local file links, images and Markdown heading links in this README and the `docs/` guides. The [test workflow](.github/workflows/checks.yml) also installs the package, runs the demo outside the checkout, and runs the test suite on Linux, Windows and macOS. From a checkout, run the suite with:
 
 ```sh
 python -B -m unittest discover -s tests -v
