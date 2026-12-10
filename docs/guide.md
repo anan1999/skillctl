@@ -82,14 +82,14 @@ comparison and authorized publication fit together.
 
 ## Local management page
 
-Try the complete browser workflow with disposable skills:
+From the root of a skillctl source checkout, start the local dashboard with disposable skills:
 
 ```sh
 python dashboard_demo.py --open
 ```
 
 The initial screen offers a guided, read-only log-analysis prompt workflow.
-Choose **Manage skills**, then `adopt-demo` to preview and adopt an existing copy, `merge-demo` to combine
+Choose **管理技能** (Manage skills), then `adopt-demo` to preview and adopt an existing copy, `merge-demo` to combine
 non-overlapping edits, or `conflict-demo` to inspect a blocked merge and choose
 keep-local instead. All demo files live in a temporary directory; stop the demo
 with Ctrl+C to clean them up.
@@ -161,7 +161,7 @@ Try the panel without private skills, credentials, or model calls:
 python quality_demo.py --open
 ```
 
-Choose **Manage skills** and select a skill. The temporary demo
+Choose **管理技能** (Manage skills) and select a skill. The temporary demo
 deliberately shows passed, failed, stale, and untested examples. Its
 `DEMO-NO-MODEL` results are fixtures, not actual model evaluations.
 
@@ -390,7 +390,7 @@ A receipt records the Git revision observed at install time and the exact instal
 
 ## Feedback
 
-Try the demo and open an issue with your agent, OS, and the workflow you wanted to manage. In particular, which would you use first: a project-level lockfile, multi-host inventory, or integration with an existing skill catalog?
+If a workflow behaves differently than you expected, include your agent, OS, command and expected result when you [open an issue](https://github.com/anan1999/skillctl/issues).
 
 ## Development
 
