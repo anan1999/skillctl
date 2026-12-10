@@ -23,8 +23,7 @@ function showView(next) {
   document.body.classList.toggle('view-library', next === 'library');
   $('show-start').setAttribute('aria-pressed', String(next === 'start'));
   $('show-library').setAttribute('aria-pressed', String(next === 'library'));
-  say('page-eyebrow', next === 'start' ? 'WORKSPACE / START' : 'WORKSPACE / LIBRARY');
-  say('page-title', next === 'start' ? '讓 AI 幫你完成第一件事' : 'Skills 管理');
+  say('page-title', next === 'start' ? '日誌分析工作台' : '技能管理');
 }
 
 function reviewStatus() {
@@ -44,7 +43,7 @@ function syncTaskState() {
     if (!first) invalidate('使用位置已變更，先前的提示、人工勾選與回答歸屬已失效。');
   }
   const row = skillRow(t), ready = usable(row);
-  say('task-destination', t ? `目前位置：${t.label} · ${t.agent || '未辨識 AI 工具'} · ${t.path}` : '正在確認使用位置…');
+  say('task-destination', t ? `目前位置：${t.label} · ${t.agent || '未辨識 AI 工具'}` : '正在確認使用位置…');
   say('task-capability', !t ? '' : built && built.target === id
     ? (built.skill ? `提示已引用 ${SKILL}（結構檢查通過；不代表 agent 已載入）。` : `提示未引用任何技能，使用通用方法：${built.reason}`)
     : ready ? `此位置有 ${SKILL} 技能；準備提示時會再檢查，通過才會引用，但不代表 agent 已載入。`
@@ -113,6 +112,7 @@ async function build() {
   if (!log.trim()) return say('task-feedback', '請先貼上錯誤日誌，或使用範例。');
   const t = current();
   if (!t) return say('task-feedback', '尚未確認使用位置。');
+  const startedFromButton = document.activeElement === $('task-build');
   if (built) invalidate();
   const g = ++gen;
   pending = true; syncTaskState();
@@ -126,6 +126,10 @@ async function build() {
   say('task-feedback', found.skill ? `提示已準備（引用 ${SKILL}）。` : `提示已準備（通用方法：${found.reason}）。`);
   say('task-copy-status', '尚未複製。');
   syncTaskState();
+  if (view === 'start' && startedFromButton &&
+      [document.body, $('task-build')].includes(document.activeElement)) {
+    $('task-copy').focus();
+  }
 }
 
 async function copy() {
@@ -206,7 +210,13 @@ $('task-answer').addEventListener('input', () => {
   syncTaskState();
 });
 CHECKS.forEach(c => c.addEventListener('change', reviewStatus));
-$('task-sample').addEventListener('click', () => { invalidate(); $('task-log').value = SAMPLE; say('task-feedback', '已填入合成範例日誌。'); });
+$('sample-line').textContent = SAMPLE.split('\n').find(line => line.includes(' ERROR ')).split(' ERROR ')[1];
+$('task-sample').addEventListener('click', () => {
+  invalidate();
+  $('task-log').value = SAMPLE;
+  $('task-log').focus();
+  say('task-feedback', '已填入合成範例日誌。');
+});
 $('task-file').addEventListener('change', loadFile);
 $('task-build').addEventListener('click', build);
 $('task-copy').addEventListener('click', copy);

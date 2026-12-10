@@ -18,11 +18,15 @@ const setup=`import sys\nfrom pathlib import Path\nfrom skillctl import Manager\
   assert(await page.locator('#task-start').isVisible(),'start screen default');
   assert(await page.locator('#workspace').isHidden(),'library initially hidden');
   await page.locator('#task-sample').click();assert((await page.locator('#task-log').inputValue()).includes('ECONNREFUSED'));
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'task-log');
+  await page.locator('a[href="#review-heading"]').click();
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'review-heading');
   const marker='PRIVATE_ACCEPTANCE_MARKER_8675309';
   await page.locator('#task-log').fill('INFO boot\nERROR ECONNREFUSED 127.0.0.1:15432\n'+marker+' <img src=x onerror=alert(1)>');
   await page.locator('#task-context').fill('Read-only synthetic fixture');
   await page.locator('#task-build').click();await ready();
   await page.locator('#task-output').waitFor({state:'visible'});
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'task-copy');
   const piPrompt=await page.locator('#task-prompt').inputValue();
   assert(piPrompt.includes(marker)&&/L1|\[1\]|1[.:：]/.test(piPrompt),'numbered original log');
   assert(piPrompt.includes('/skill:failure-triage')&&piPrompt.includes('SKILL.md'),'validated Pi invocation');

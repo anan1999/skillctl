@@ -217,6 +217,8 @@ def run(args):
             if row['pinned_changes'] is not None:
                 count = len(row['pinned_changes'])
                 print('    Project pin: ' + (f'{count} file(s) differ' if count else 'matches'))
+                for item in row['pinned_changes']:
+                    print(f"      {item['change']}: {item['file']}")
             if row['compared_copy'] is not None:
                 count = len(row['copy_changes'])
                 print(f"    Compared with {row['compared_copy']}: " + (f'{count} file(s) differ' if count else 'matches'))

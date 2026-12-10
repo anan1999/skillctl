@@ -37,6 +37,11 @@ fs.mkdirSync(output, {recursive:true});
     await page.locator('[data-step="2"]').focus();
     await page.keyboard.press('Enter');
     assert(await page.locator('#step-2').isVisible());
+    for (const [key, index] of [['Home', 0], ['ArrowRight', 1], ['End', 2], ['ArrowRight', 0]]) {
+      await page.keyboard.press(key);
+      assert(await page.locator('#step-' + index).isVisible());
+      assert.equal(await page.locator(':focus').getAttribute('data-step'), String(index));
+    }
     await page.setViewportSize({width:390,height:844});
     for (let index = 0; index < 3; index++) {
       await page.locator(`[data-step="${index}"]`).click();

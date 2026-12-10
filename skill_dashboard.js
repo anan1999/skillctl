@@ -97,7 +97,8 @@ function renderRows() {
     const tr = node('tr', undefined, selected?.path === row.path ? 'active-row':'');
     const cell = node('td'); cell.title=row.name+'\n'+(row.description || row.error || '');cell.append(node('div',row.name,'skill-label'),node('div',row.description || row.error || '尚無用途說明', 'description'));
     const status = node('td'); status.append(node('span',labels[row.status] || row.status, 'badge ' + (row.status === 'invalid' ? 'bad' : /drift|conflict|customized/.test(row.status) ? 'warn':'')));
-    const action = node('td'); const button = node('button','↗'); button.type = 'button'; button.setAttribute('aria-label','檢視 ' + row.name);
+    status.firstChild.dataset.status = row.status;
+    const action = node('td'); const button = node('button','›'); button.type = 'button'; button.setAttribute('aria-label','檢視 ' + row.name);
     button.dataset.unavailable = String(['nested','linked'].includes(row.status) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.name));
     button.addEventListener('click', () => task(() => selectSkill(row)));
     tr.addEventListener('click',event=>{if(!event.target.closest('button')&&!button.disabled)button.click();});

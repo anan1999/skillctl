@@ -80,28 +80,11 @@ def report(result):
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>skillctl · Keep your changes</title>
-<style>
-:root {{color-scheme:light;--ink:#132d2b;--muted:#526562;--line:#d3dfd8;--accent:#155c48}}
-* {{box-sizing:border-box}} body {{margin:0;background:#f3f5ef;color:var(--ink);font:16px/1.65 system-ui,sans-serif}}
-main {{max-width:1080px;margin:auto;padding:36px 28px 52px}}
-.brand {{display:flex;justify-content:space-between;gap:20px;font-size:13px;font-weight:700;letter-spacing:.07em}}
-.badge {{color:var(--accent)}} h1 {{font-size:clamp(34px,5vw,57px);line-height:1.08;letter-spacing:-.045em;margin:35px 0 18px}}
-.lead {{max-width:770px;color:var(--muted);font-size:18px;margin-bottom:28px}}
-nav {{display:flex;gap:10px;flex-wrap:wrap;margin:25px 0 16px}} button {{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:white;padding:11px 16px;color:var(--ink)}}
-button[aria-pressed="true"] {{background:var(--ink);color:white;border-color:var(--ink)}} button:focus-visible {{outline:3px solid #d79b22;outline-offset:3px}}
-section {{background:white;border:1px solid var(--line);border-radius:14px;padding:26px}}
-h2 {{font-size:24px;line-height:1.3;margin:0 0 12px}} p {{margin:10px 0}} .label {{font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted)}}
-.columns {{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}} .note {{padding:18px;border:1px solid var(--line);border-radius:9px;background:#f7f9f5}}
-.local {{border-left:4px solid #b78022}} .upstream {{border-left:4px solid #37866b}} .result {{background:#e6f2e9;padding:16px;border-radius:9px;margin-top:20px}}
-.blocked {{color:#8a4b14}} code,pre {{font-family:ui-monospace,Consolas,monospace;font-size:14px}} pre {{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f1;padding:18px;border-radius:8px}}
-details {{margin-top:18px}} summary {{cursor:pointer}} dd {{margin:4px 0 12px;overflow-wrap:anywhere}} .bottom {{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:18px}}
-.small {{font-size:13px;color:var(--muted)}} .next {{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}} [hidden] {{display:none!important}}
-@media(max-width:640px) {{main {{padding:22px 16px}} .columns {{grid-template-columns:1fr}} section {{padding:19px}} .brand,.bottom {{flex-wrap:wrap}}}}
-</style></head><body><main>
-<div class="brand"><span>SKILLCTL / 30-SECOND DEMO</span><span class="badge">5 FILE CHECKS PASSED</span></div>
-<h1>Update your AI skills.<br>Keep your changes.</h1>
-<p class="lead">You added a project rule. A new upstream version arrived. See what happens next.</p>
-<nav aria-label="Demo steps">
+<style>{Path(__file__).with_name('demo.css').read_text(encoding='utf-8')}</style></head><body><main>
+<div class="brand"><span class="wordmark"><span class="brand-mark" aria-hidden="true">s/</span>skillctl</span><span class="badge">5 file checks passed</span></div>
+<header class="hero"><h1>Update a skill.<br><span>Keep your edits.</span></h1>
+<p class="lead">Follow one project rule through a blocked update and a three-way merge.</p></header>
+<nav aria-label="Demo steps" hidden>
 <button type="button" data-step="0" aria-pressed="true" aria-controls="step-0">1 · Your change</button>
 <button type="button" data-step="1" aria-pressed="false" aria-controls="step-1">2 · Update blocked</button>
 <button type="button" data-step="2" aria-pressed="false" aria-controls="step-2">3 · Keep both</button>
@@ -134,10 +117,16 @@ const panels = buttons.map((button) => document.getElementById(button.getAttribu
 const next = document.getElementById('next'); let step = 0;
 function show(value) {{step=value; panels.forEach((panel,index)=>panel.hidden=index!==step);
 buttons.forEach((button,index)=>button.setAttribute('aria-pressed',String(index===step)));
-next.textContent=step===2?'Replay ↺':'Next →';
+next.textContent=['See the blocked update →','See the merge →','Replay ↺'][step];
 document.getElementById('progress').textContent=(step+1)+' / 3 · Actual file checks';}}
 buttons.forEach((button,index)=>button.addEventListener('click',()=>show(index)));
-next.addEventListener('click',()=>show((step+1)%3)); next.hidden=false; show(0);
+buttons.forEach((button,index)=>button.addEventListener('keydown',event=>{{
+  const target={{ArrowLeft:(index+2)%3,ArrowRight:(index+1)%3,Home:0,End:2}}[event.key];
+  if(target===undefined)return;
+  event.preventDefault(); show(target); buttons[target].focus();
+}}));
+next.addEventListener('click',()=>show((step+1)%3));
+buttons[0].closest('nav').hidden=false; next.hidden=false; show(0);
 </script></body></html>'''
 
 
