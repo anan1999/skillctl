@@ -1,8 +1,6 @@
 # skillctl
 
-Update the `SKILL.md` files you use with **Claude Code, Codex, Cursor and Pi** while keeping your project rules.
-
-Say you add “always name the reviewer” to a handoff skill. A new upstream version changes the handoff format. An ordinary update stops before overwriting your rule. Preview the merge, see both edits, then decide what to apply.
+skillctl helps teams inspect, install, and update `SKILL.md` files across Claude Code, Codex, Cursor, and Pi. Preview an upstream update, review it alongside local rules, and choose how to resolve conflicts before applying it. Use a portable lockfile to pin the skills a project depends on.
 
 [Read the walkthrough](docs/demo.md) · [繁體中文快速入門](docs/quickstart.zh-TW.md) · [CLI guide](docs/guide.md)
 
@@ -121,3 +119,4 @@ python -B -m unittest discover -s tests -v
 ```
 
 If an update surprises you, [open an issue](https://github.com/anan1999/skillctl/issues) with your OS, the command, and what you expected to happen. Redact private paths and skill contents. [MIT license](LICENSE)
+
