@@ -93,9 +93,15 @@ def merge_file(base, local, upstream):
         paths = [Path(temp) / name for name in ('local', 'base', 'upstream')]
         for path, data in zip(paths, (local, base, upstream)):
             path.write_bytes(data)
-        result = subprocess.run(['git', 'merge-file', '-p', '--diff3',
-                                 '-L', 'LOCAL', '-L', 'BASE', '-L', 'UPSTREAM',
-                                 *map(str, paths)], capture_output=True)
+        # A dashboard launched over a pipe may still have a reader on stdin.
+        # merge-file receives all three inputs by path and must not inherit it.
+        try:
+            result = subprocess.run(['git', 'merge-file', '-p', '--diff3',
+                                     '-L', 'LOCAL', '-L', 'BASE', '-L', 'UPSTREAM',
+                                     *map(str, paths)], stdin=subprocess.DEVNULL,
+                                    capture_output=True, timeout=15)
+        except subprocess.TimeoutExpired as error:
+            raise ValueError('git merge-file timed out. Review the files and preview again.') from error
     if result.returncode == 0:
         return result.stdout, None
     if 0 < result.returncode <= 127:

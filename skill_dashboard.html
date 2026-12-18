@@ -3,8 +3,12 @@
 <body>
 <a class="skip-link" href="#page-title">跳至工作區</a>
 <aside class="sidebar" aria-label="管理導覽">
- <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">s/</span>skillctl</a>
- <nav class="view-nav" aria-label="主要導覽"><button id="show-start" aria-pressed="true">日誌工作台</button><button id="show-library" aria-pressed="false">管理技能</button></nav>
+ <a class="brand" href="/#library"><span class="brand-mark" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></span>skillctl</a>
+ <nav class="view-nav" aria-label="主要導覽">
+  <button id="show-library" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg>管理技能</button>
+  <button id="show-reports" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h17M8 15v-4m5 4V6m5 9V9"/></svg>成效報表</button>
+  <button id="show-start" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM7 9l3 3-3 3m6 0h4"/></svg>日誌工作台</button>
+ </nav>
  <div class="location"><label for="target">使用位置 / AI 工具</label><select id="target"></select><details class="path-disclosure"><summary>查看目錄</summary><p id="target-path" class="path"></p></details></div>
  <p class="nav-heading filter-heading">依技能狀態篩選</p>
  <nav id="filters" aria-label="技能狀態篩選">
@@ -22,6 +26,38 @@
 <main>
  <header class="topbar"><div><p class="eyebrow" id="page-eyebrow">本機工作區</p><h1 id="page-title" tabindex="-1">日誌分析工作台</h1></div><div class="header-actions"><button id="doctor">診斷目前位置</button><button id="refresh">↻ 重新掃描</button></div></header>
  <div id="notice" role="status" aria-live="polite">正在連線並載入管理位置…</div><noscript>請啟用 JavaScript 才能載入技能清單。</noscript>
+ <section id="project-view" class="scroll-view" hidden aria-label="專案檢查">
+  <p id="project-path" class="path"></p>
+  <div id="project-summary" class="metrics"></div>
+  <div class="report-head"><h2>專案副本</h2>
+   <select id="project-filter" aria-label="篩選專案副本"><option value="all">全部副本</option><option value="duplicate">同名副本</option><option value="different">有差異</option><option value="unknown">上游未知</option></select>
+  </div>
+  <div id="project-issues"></div><div id="project-rows"></div>
+  <section class="next-steps"><h2>接下來可以做什麼？</h2>
+   <p>指定本機來源比對檔案 <code>skillctl start --source DIR --open</code></p>
+   <p>先在暫存目錄練習合併與復原 <code>skillctl dashboard --demo --open</code></p>
+   <p>要管理自己的技能，先執行 <code>skillctl init</code>，再開啟 <code>skillctl dashboard --open</code>。</p>
+  </section>
+ </section>
+ <section id="reports" class="scroll-view" hidden aria-label="成效報表">
+  <div class="report-head">
+   <h2>技能使用與品質</h2>
+   <div class="segmented"><button id="period-7" aria-pressed="true">7 天</button><button id="period-30" aria-pressed="false">30 天</button></div>
+  </div>
+  <p id="report-scope" class="caption"></p>
+  <div id="performance" aria-live="polite"></div>
+  <div class="report-head"><h2>Token 前後對照</h2><button id="load-example">查看公開實測</button></div>
+  <p class="caption">選取 Codex Token Lab v1 的 JSON 檔案，最多 4 MiB。內容只在這個分頁處理，與上方的技能使用紀錄分開計算。</p>
+  <div class="file-line"><input type="file" id="lab-file" aria-label="選取 Token Lab 結果" accept=".json,application/json"><button id="forget-lab" hidden>清除資料</button></div>
+  <p id="lab-status" role="status">還沒有比較資料。可以先看看 skillctl 本身的實測。</p>
+  <div id="lab-selects" hidden>
+   <label>批次與任務<select id="batch"></select></label>
+   <label>基準<select id="before"></select></label>
+   <label>候選<select id="after"></select></label>
+  </div>
+  <div id="lab-result" aria-live="polite"></div>
+  <button id="save-comparison" hidden>下載比較摘要</button>
+ </section>
  <section id="task-start" aria-label="分析錯誤日誌工作引導">
   <div class="task-hero"><div><h2>從錯誤日誌找線索</h2><p>貼上日誌，產生一份附行號的分析提示。帶到你的 AI 對話後，再回來核對證據。</p></div>
    <div class="sample-panel"><div><span>範例日誌</span><button id="task-sample">先用範例試試</button></div><pre id="sample-line"></pre></div></div>
@@ -41,8 +77,9 @@
   </div>
   <section class="task-card task-review"><h3 id="review-heading" tabindex="-1">核對 AI 回答</h3><p>把 AI 回答貼回來，對照原始日誌檢查。勾選只代表你的人工確認，不是系統驗證。</p><label for="task-answer">AI 回答</label><textarea id="task-answer" rows="5" maxlength="65536" placeholder="執行後貼上回答。這裡不會自動判斷正確，也不會送到模型。"></textarea><div class="task-checks"><label><input type="checkbox" id="task-check-evidence"> 引用的行號與原始日誌相符</label><label><input type="checkbox" id="task-check-uncertainty"> 可能原因與已確認事實有分開</label><label><input type="checkbox" id="task-check-next"> 提出了可執行的唯讀檢查，沒有宣稱未做過的操作</label></div><p id="task-review-status" role="status" aria-live="polite">尚未貼入回答。</p><button id="task-export" disabled>下載本次工作紀錄</button><button id="task-clear">清除本次資料</button><p class="muted small">下載紀錄包含你輸入的日誌與回答；分享前請再次檢查敏感內容。</p></section>
  </section>
+ <div id="guide" hidden><div><strong id="guide-title"></strong><p id="guide-text"></p></div><button id="guide-action"></button></div>
  <section id="metrics" class="metrics" aria-label="目前位置統計"></section><p id="stats" class="sr-only" aria-live="polite">尚未完成掃描，數量待確認。</p>
- <div class="toolbar"><div class="search"><label class="sr-only" for="query">搜尋技能或描述</label><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="搜尋名稱、中文症狀或狀態…" autocomplete="off"><kbd>Ctrl K</kbd></div><span id="count" class="muted">待掃描</span></div>
+ <div class="toolbar"><div class="search"><label class="sr-only" for="query">搜尋技能或描述</label><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6"/></svg><input id="query" type="search" placeholder="搜尋名稱、中文症狀或狀態…" autocomplete="off"><kbd>Ctrl K</kbd></div><span id="count" class="muted">待掃描</span></div>
  <section id="doctor-report" class="doctor-report" aria-label="診斷報告" hidden><div class="detail-toolbar"><h2>位置診斷</h2><button id="close-doctor">收起診斷</button></div><div id="doctor-results"></div></section>
  <div id="workspace" class="workspace">
   <section class="inventory" aria-label="掃描結果">
@@ -55,12 +92,14 @@
    <div id="selected" hidden>
     <div class="detail-toolbar"><span class="eyebrow">技能詳情</span><div><button id="expand-detail" aria-pressed="false">展開詳情</button><button id="close-detail" aria-label="關閉詳情">×</button></div></div>
     <h2 id="skill-name" tabindex="-1"></h2><p id="skill-description" class="skill-description"></p><details class="path-disclosure"><summary>技能路徑</summary><p id="skill-path" class="path"></p></details>
+    <ol class="steps" aria-label="操作階段"><li>檢查差異</li><li>核對預覽</li><li>完成</li></ol>
+    <div id="completion" role="status" hidden></div>
     <p id="reason" class="explanation"></p><p id="revision" class="muted small"></p>
     <section class="install-box" aria-label="安裝與更新"><label for="install-target">安裝／更新到</label><select id="install-target"></select><p id="install-location" class="path"></p><button id="install" class="primary">預覽安裝</button></section>
     <div class="actions"><button id="adopt">預覽接管</button><button id="keep">預覽保留本機</button><button id="merge">預覽合併更新</button><button id="rollback">預覽復原</button><button id="doctor-skill">診斷此技能</button></div>
     <p id="rollback-info" class="muted small"></p>
     <p class="muted small">保留：維持本機，略過這次上游差異。合併：保留不衝突的本機修改並納入更新。</p>
-    <section id="preview" class="preview" aria-label="操作預覽" hidden><p class="eyebrow">REVIEW / 檢查後套用</p><h3 id="plan-title"></h3><p id="plan-destination" class="path"></p><p id="plan-summary"></p><div id="plan-changes"></div><p id="plan-expiry" class="muted small"></p><div class="apply-actions"><button id="apply" class="primary" disabled>套用此預覽</button><button id="cancel">取消預覽</button></div></section>
+    <section id="preview" class="preview" aria-label="操作預覽" hidden><p class="eyebrow" id="plan-stage">核對變更 · 尚未寫入</p><h3 id="plan-title" tabindex="-1"></h3><p id="plan-destination" class="path"></p><p id="plan-summary"></p><div id="plan-changes"></div><p id="plan-expiry" class="muted small"></p><div class="apply-actions"><button id="apply" class="primary" disabled>套用此預覽</button><button id="cancel">取消預覽</button></div></section>
     <div class="diff-heading"><h3>檔案差異</h3><div class="segmented" aria-label="差異顯示方式"><button id="unified" aria-pressed="true">統一</button><button id="split" aria-pressed="false">左右</button></div></div><div id="diffs"></div>
     <section class="invocation" aria-label="呼叫指引"><h3>在 agent 中呼叫</h3><p id="invoke-status" class="muted small"></p><textarea id="invoke-prompt" readonly aria-label="唯讀呼叫提示" rows="5"></textarea><button id="copy-invoke">複製呼叫提示</button><p class="muted small">貼到對應專案的 agent 對話。以工具紀錄確認實際讀取 SKILL.md；此頁不會呼叫模型或操作設備。</p></section>
     <section class="usage quality" aria-label="技能使用紀錄">

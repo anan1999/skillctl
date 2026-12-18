@@ -19,11 +19,18 @@ const say = (id, text) => { $(id).textContent = text; };
 function showView(next) {
   view = next;
   $('task-start').hidden = next !== 'start';
-  views.forEach(el => { el.hidden = next === 'start'; });
+  views.forEach(el => { el.hidden = next !== 'library'; });
+  $('reports').hidden = next !== 'reports';
+  $('show-reports').setAttribute('aria-pressed', String(next === 'reports'));
+  if (next !== 'library') {
+    $('doctor-report').hidden = true;
+    clearPlan();
+  }
+  if (next === 'reports') loadPerformance();
   document.body.classList.toggle('view-library', next === 'library');
   $('show-start').setAttribute('aria-pressed', String(next === 'start'));
   $('show-library').setAttribute('aria-pressed', String(next === 'library'));
-  say('page-title', next === 'start' ? '日誌分析工作台' : '技能管理');
+  say('page-title', {start:'日誌分析工作台', library:'技能管理', reports:'成效報表'}[next]);
 }
 
 function reviewStatus() {
@@ -198,11 +205,12 @@ function clearAll() {
 const base = controls;
 controls = function () { base(); syncTaskState(); };
 
+$('show-reports').addEventListener('click', () => showView('reports'));
 $('show-start').addEventListener('click', () => showView('start'));
 $('show-library').addEventListener('click', () => showView('library'));
 $('filters').addEventListener('click', () => showView('library'), true);
 window.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') showView('library');
+  if (!inventory?.inspection && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') showView('library');
 }, true);
 ['task-context', 'task-log'].forEach(id => $(id).addEventListener('input', () => invalidate()));
 $('task-answer').addEventListener('input', () => {
@@ -228,6 +236,7 @@ $('task-skill').addEventListener('click', () => {
   showView('library');
   task(() => selectSkill(row));
 });
-showView(location.hash === '#library' ? 'library' : 'start');
+showView(location.hash === '#reports' ? 'reports' : location.hash === '#library' ? 'library' : 'start');
 syncTaskState();
 })();
+task(()=>load());

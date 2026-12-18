@@ -118,7 +118,8 @@ def fingerprint(path):
 
 def source_revision(source):
     def git(*args):
-        p = subprocess.run(['git', '-C', str(source), *args], capture_output=True, text=True)
+        p = subprocess.run(['git', '-C', str(source), *args], stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True)
         return p.stdout.strip() if p.returncode == 0 else None
     return {'commit': git('rev-parse', 'HEAD'), 'dirty': bool(git('status', '--porcelain'))}
 

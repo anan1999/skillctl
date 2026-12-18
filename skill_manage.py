@@ -263,12 +263,26 @@ class Management:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
-    sub = parser.add_subparsers(dest='command', required=True)
+    sub = parser.add_subparsers(dest='command')
+    start = sub.add_parser('start', help='Inspect project skills without setup or installation')
+    start.add_argument('project', nargs='?', type=Path, default=Path('.'))
+    start.add_argument('--source', type=Path, help='Local reference skill collection')
+    view = start.add_mutually_exclusive_group()
+    view.add_argument('--open', action='store_true', help='Open read-only project differences')
+    view.add_argument('--json', action='store_true')
+    report = sub.add_parser('report', help='Summarize usage and version-matched quality snapshots')
+    report.add_argument('--days', type=int, choices=(7, 30), default=7)
+    report.add_argument('--target')
     import demo
     demo_parser = sub.add_parser('demo', help='Try an update and merge in disposable directories')
     demo.add_arguments(demo_parser)
     dashboard = sub.add_parser('dashboard', help='Serve the local skill management page')
-    dashboard.add_argument('--demo', action='store_true', help='Use disposable example skills without configuration')
+    examples = dashboard.add_mutually_exclusive_group()
+    examples.add_argument('--demo', action='store_true', help='Use disposable example skills without configuration')
+    examples.add_argument('--demo-reports', action='store_true', help='Open synthetic usage and quality examples')
+    for command in (dashboard, report):
+        command.add_argument('--usage-report', type=Path, help='Use an existing usage snapshot for this invocation')
+        command.add_argument('--quality-report', type=Path, help='Use an existing quality snapshot for this invocation')
     dashboard.add_argument('--open', action='store_true', help='Open the dashboard in your browser')
     import skill_init
     skill_init.add_parser(sub)
@@ -327,11 +341,22 @@ def main(argv=None):
         command.add_argument('--target', help='Configured target label, not an arbitrary path')
     args = parser.parse_args(argv)
     try:
+        if args.command in (None, 'start'):
+            from skill_overview import start
+            return start(args)
         if args.command == 'dashboard':
             from skill_dashboard import Dashboard, serve
-            if args.demo:
+            from tempfile import TemporaryDirectory
+            if (args.demo or args.demo_reports) and (args.usage_report or args.quality_report):
+                parser.error('Demo mode only uses disposable data. Omit --usage-report and --quality-report.')
+            if args.demo_reports:
+                from quality_demo import create_fixture
+                with TemporaryDirectory(prefix='skillctl-reports-') as directory:
+                    app = create_fixture(Path(directory))
+                    app.demo = True
+                    serve(app, open_browser=args.open, start_in_reports=True)
+            elif args.demo:
                 from dashboard_demo import build_demo
-                from tempfile import TemporaryDirectory
                 with TemporaryDirectory(prefix='skillctl-dashboard-demo-') as directory:
                     serve(build_demo(Path(directory)), open_browser=args.open, start_in_library=True)
             else:
@@ -339,7 +364,8 @@ def main(argv=None):
                     parser.error('Run skillctl init first, or try skillctl dashboard --demo')
                 config = load_config(args.config)
                 app = Dashboard(config['source'], config['targets'].items(), config['state'],
-                                config.get('quality_report'), config.get('usage_report'))
+                                args.quality_report or config.get('quality_report'),
+                                args.usage_report or config.get('usage_report'))
                 serve(app, open_browser=args.open, start_in_library=True)
             return 0
         if args.command == 'inspect':
@@ -355,7 +381,15 @@ def main(argv=None):
                               'note': 'Portable content snapshot, not a signature or behavior certificate.'}, ensure_ascii=False, indent=2))
             return 0
         app = Management(load_config(args.config))
-        if args.command == 'locations':
+        if args.command == 'report':
+            from skill_overview import performance
+            from skill_dashboard import target_agent
+            label, manager = app.manager(args.target)
+            result = performance(manager, target_agent(manager.target),
+                                 args.usage_report or app.config.get('usage_report'),
+                                 args.quality_report or app.config.get('quality_report'), args.days)
+            result['target'] = label
+        elif args.command == 'locations':
             result = app.locations()
         elif args.command == 'task':
             result = skill_task.dispatch(app,args)

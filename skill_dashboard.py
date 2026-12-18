@@ -12,6 +12,7 @@ import webbrowser
 
 from skillctl import AGENTS, Manager, fingerprint
 from skillctl_content import valid_name
+from skill_overview import ProjectView, performance
 from skill_quality import assess, parse_json
 from skill_usage import assess as assess_usage
 
@@ -38,6 +39,7 @@ class Dashboard:
         self.targets = {str(i): {'label': label, 'path': str(Path(path).expanduser().absolute())}
                         for i, (label, path) in enumerate(targets)}
         self.state = Path(state)
+        self.demo = False
         self.secret = secrets.token_urlsafe(32)
         self.plans = {}
         self.lock = threading.RLock()
@@ -51,7 +53,7 @@ class Dashboard:
 
     def configuration(self):
         # No filesystem scan: refresh can show the configured scope immediately.
-        return {'source': str(self.source), 'targets': [
+        return {'source': str(self.source), 'demo': self.demo, 'targets': [
             {'id': target_id, **config, 'agent': target_agent(config['path'])} for target_id, config in self.targets.items()]}
 
     def inventory(self, target=None):
@@ -262,14 +264,23 @@ def make_server(app, port=0):
             try:
                 if path.path in ('/', '/dashboard.js', '/dashboard.css'):
                     filenames, mime = {'/': (('skill_dashboard.html',), 'text/html'),
-                                       '/dashboard.js': (('skill_dashboard.js', 'skill_tasks.js'), 'text/javascript'),
-                                       '/dashboard.css': (('skill_dashboard.css', 'skill_tasks.css'), 'text/css')}[path.path]
+                                       '/dashboard.js': (('skill_dashboard.js', 'skill_reports.js', 'skill_tasks.js'), 'text/javascript'),
+                                       '/dashboard.css': (('skill_dashboard.css', 'skill_tasks.css', 'skill_workspace.css'), 'text/css')}[path.path]
                     data = b'\n'.join((ROOT / filename).read_bytes() for filename in filenames)
                     if path.path == '/':
                         data = data.replace(b'__SESSION_TOKEN__', app.secret.encode())
                     self.reply(200, data, mime + '; charset=utf-8')
                 elif path.path == '/api/config':
                     self.reply(200, app.configuration())
+                elif isinstance(app, ProjectView):
+                    self.reply(404, {'error': 'Read-only project view'})
+                elif path.path == '/api/report':
+                    query = parse_qs(path.query)
+                    with app.lock:
+                        manager = app.manager(query['target'][0])
+                        self.reply(200, performance(manager, target_agent(manager.target),
+                                                    app.usage_report, app.quality_report,
+                                                    int(query.get('days', ['7'])[0])))
                 elif path.path == '/api/inventory':
                     query = parse_qs(path.query)
                     with app.lock:
@@ -307,6 +318,9 @@ def make_server(app, port=0):
                 payload = self.rfile.read(size)
                 if not self.authorized(True):
                     return
+                if isinstance(app, ProjectView):
+                    self.reply(403, {'error': 'Read-only project view'})
+                    return
                 if self.headers.get('Content-Type') != 'application/json' or len(payload) != size:
                     raise ValueError('Expected a complete JSON request.')
                 body = json.loads(payload)
@@ -330,10 +344,12 @@ def make_server(app, port=0):
     return ThreadingHTTPServer(('127.0.0.1', port), Handler)
 
 
-def serve(app, *, open_browser=False, port=0, start_in_library=False):
+def serve(app, *, open_browser=False, port=0, start_in_library=False, start_in_reports=False):
     with make_server(app, port) as server:
         url = 'http://127.0.0.1:' + str(server.server_port)
-        if start_in_library:
+        if start_in_reports:
+            url += '/#reports'
+        elif start_in_library:
             url += '/#library'
         print(url, flush=True)
         try:

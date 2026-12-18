@@ -8,6 +8,14 @@ skillctl 幫你看差異、擋下覆蓋，再讓你選擇保留或合併。
 
 ## 先看自己的專案
 
+第一次使用可以直接在專案目錄執行下方指令。它只讀取專案中的技能，列出同名副本、版本差異與缺少來源的項目。點開副本就能看檔案與行級差異，不會寫入或啟用管理功能。
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl start --open
+```
+
+安裝後直接輸入 `skillctl` 就能查看終端摘要。想練習更新和復原可用 `skillctl dashboard --demo --open`。想先看[成效報表](dashboard.zh-TW.md#成效報表)，請執行 `skillctl dashboard --demo-reports --open`。兩種示範都使用臨時目錄。結束時按 Ctrl+C。
+
 在使用 skills 的專案執行：
 
 ```sh
