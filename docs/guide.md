@@ -2,6 +2,41 @@
 
 Start with the [30-second demo and setup](../README.md). This page contains the advanced reference.
 
+## Start without configuration
+
+Run `skillctl` in a project for a read-only summary, or use `skillctl start PATH --json` for an inventory with per-copy flags and counts. The scan checks the same project folders as `inspect`. It does not enumerate your home directory or load manager settings. It returns 1 if any locations could not be inspected. Use `inspect --check` for CI policy.
+
+```sh
+skillctl start . --open
+skillctl start . --source /path/to/skill-folders --open
+```
+
+The project view is a loopback server bound to the paths chosen at launch. It has no management routes. Stop it with Ctrl+C. Unknown upstream means there is no usable reference. Two copies with the same name may have identical contents. The different-copy count includes each row with at least one difference against its first peer, project pin or source, once. A shared alias does not add another physical copy.
+
+## Read the evidence
+
+Run `skillctl dashboard --demo-reports --open` for temporary, synthetic usage and quality data. Select **查看公開實測** to explore a separate [published review](https://github.com/anan1999/codex-token-lab/blob/06df5006b1663e9007fac53acf43c403cf757a70/cases/skillctl-review/README.md) with nine live measurements. This example has two baselines. Select `git-diff` and compare it with `inspect` to see how the result changes.
+
+After `skillctl init`, choose a configured target with `skillctl locations`. For a configuration with just one target, `--target` is optional. Both `report` and `dashboard` accept existing snapshot files for this invocation only. Omit either file to use its configured path.
+
+```sh
+skillctl report --target "Project" --days 7
+skillctl report --target "Project" --days 30 --usage-report /private/usage.json --quality-report /private/quality.json
+skillctl dashboard --open --usage-report /private/usage.json --quality-report /private/quality.json
+```
+
+The `skillctl.performance.v1` report covers valid, directly installed skills only. It counts excluded entries separately. A valid Codex snapshot can report zero confirmed reads. Missing, invalid or unsupported usage has null counts. Reads are grouped by name across local Codex sessions. A quality score comes from text simulation. A stale score describes an older version. Neither proves successful task execution. The report reads snapshots only. It never refreshes history or invokes a model.
+
+### Compare Token Lab records
+
+Open **成效報表** and choose a UTF-8 JSON array of [Token Lab v1 records](https://github.com/anan1999/codex-token-lab) up to 4 MiB and 10,000 rows. Select the batch, task and two distinct variants. The browser processes the file locally. Use **清除資料** to clear the selection. For a live comparison, review the original evidence independently. File metadata is self-reported.
+
+- Model, effort, script hash, plan, skill fingerprints and synthetic flag must agree within the selected pair of variants. Execution errors, duplicate runs and missing peers block the comparison.
+- Each repeat stays visible, including regressions. The input change uses totals for repeats where both passed with known input counts. Missing usage stays unknown. A zero baseline has no percentage. Input includes cached tokens.
+- **下載比較摘要** downloads a local JSON summary with task, batch, model, variant names and per-repeat counts. It excludes prompts, responses, stderr and raw events. Review identifiers before sharing. The summary is a separate format from the input records.
+
+![Performance view with example usage, quality status and a separate published comparison](workspace-report.png)
+
 ## Manage skills by asking your agent — no service required
 
 Install [skillctl-manager](../skills/skillctl-manager/SKILL.md) and ask:

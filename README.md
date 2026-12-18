@@ -4,7 +4,19 @@ skillctl helps teams inspect, install, and update `SKILL.md` files across Claude
 
 [Read the walkthrough](docs/demo.md) · [繁體中文快速入門](docs/quickstart.zh-TW.md) · [CLI guide](docs/guide.md) · [Agent integration](docs/integration.md)
 
-![Demo report showing the local reviewer rule and the upstream release-notes heading after a merge](docs/demo-preview.png)
+## Start with your project
+
+Run one command in a project to see installed copies, repeated names, differences and missing references. No configuration is needed. This view is read-only.
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl start --open
+```
+
+Already installed? Run `skillctl` for a terminal summary. Try `skillctl dashboard --demo --open` to preview, merge and undo an update in a temporary workspace.
+
+![Guided skill management with copy status, filters and a safe merge exercise](docs/workspace-library.png)
+
+[Explore usage, quality and Token Lab comparisons](docs/guide.md#read-the-evidence) with `skillctl dashboard --demo-reports --open`. The example uses synthetic skill reports and a separate, published Token Lab comparison.
 
 **[Real review benchmark](https://github.com/anan1999/codex-token-lab/blob/main/cases/skillctl-review/README.md)** · On one historical update to `skillctl-manager`, sending the `inspect --diff --json` changes instead of both full skill folders saved 10,811 input tokens per review (37.03%). A scoped Git diff saved 36.98%. All nine live reviews passed the same checks.
 

@@ -7,6 +7,21 @@ permissions:
   contents: read
 
 jobs:
+  workspace:
+    name: Workspace in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install the browser test driver
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+      - run: node tests/dashboard_workspace_browser.cjs
+
   documentation:
     name: Documentation links and headings
     runs-on: ubuntu-latest
@@ -46,6 +61,8 @@ jobs:
         run: |
           skillctl --help
           skillctl dashboard --help
+          skillctl start "${{ github.workspace }}" --json
+          skillctl report --help
           skillctl inspect "${{ github.workspace }}" --json
           skillctl demo
       - name: Prepare a consumer project with drift

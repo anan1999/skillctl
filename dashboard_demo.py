@@ -12,11 +12,18 @@ from skill_dashboard import Dashboard, make_server
 
 def build_demo(root):
     source, target, state = root / 'source', root / 'project/.pi/skills', root / 'state'
-    for name in ('adopt-demo', 'merge-demo', 'conflict-demo', 'stale-demo', 'missing-demo'):
+    examples = {
+        'adopt-demo': '接管現有測試技能，保留本機筆記',
+        'merge-demo': '合併上游修正，保留自己的規則',
+        'conflict-demo': '比較同一行的兩種修改，處理衝突',
+        'stale-demo': '確認預覽後的變更會阻擋套用',
+        'missing-demo': '預覽新安裝，再復原到安裝前的狀態',
+    }
+    for name, purpose in examples.items():
         folder = source / name
         folder.mkdir(parents=True)
         (folder / 'SKILL.md').write_text(
-            f'---\nname: {name}\ndescription: 相機時間診斷 測試技能\n---\n# Demo\nRead notes.txt.\n', encoding='utf-8')
+            f'---\nname: {name}\ndescription: 相機時間診斷 · {purpose}\n---\n# Demo\nRead notes.txt.\n', encoding='utf-8')
         (folder / 'notes.txt').write_text('first\ntwo\nthree\nfour\nfive\nsix\nlast\n', encoding='utf-8')
     manager = Manager(source, target, state)
     for name in ('merge-demo', 'conflict-demo', 'stale-demo'):
@@ -27,7 +34,9 @@ def build_demo(root):
     (source / 'merge-demo/notes.txt').write_text('first\ntwo\nthree\nfour\nfive\nsix\nUPSTREAM\n', encoding='utf-8')
     (target / 'conflict-demo/notes.txt').write_text('LOCAL conflict\n', encoding='utf-8')
     (source / 'conflict-demo/notes.txt').write_text('UPSTREAM conflict\n', encoding='utf-8')
-    return Dashboard(source, [('Pi demo', target), ('Codex demo', root / 'project/.agents/skills')], state)
+    app = Dashboard(source, [('Pi demo', target), ('Codex demo', root / 'project/.agents/skills')], state)
+    app.demo = True
+    return app
 
 
 def main():

@@ -18,7 +18,7 @@ let fresh = false;
 let invocation = null;
 let activeFilter = 'all', comparison = null, activeFile = null, diffMode = 'unified';
 const matchesFilter = (row, filter) => ({
-  all: true, source: row.has_source, unmanaged: row.present && !row.managed,
+  all: true, installed:row.present, managed:row.present&&row.managed, source: row.has_source, unmanaged: row.present && !row.managed,
   modified: ['local-drift','customized','unmanaged-conflict'].includes(row.status),
   updates: row.status === 'update-available',
   attention: ['invalid','linked','nested'].includes(row.status),
@@ -27,8 +27,9 @@ const matchesFilter = (row, filter) => ({
 const target = () => inventory?.targets.find(t => t.id === $('target').value);
 function node(tag, text, cls) { const el = document.createElement(tag); if(text !== undefined) el.textContent = text; if(cls) el.className = cls; return el; }
 function notice(text, error=false) { $('notice').textContent = text; $('notice').className = error ? 'error' : ''; }
-function clearPlan() { plan = null; $('preview').hidden = true; $('apply').disabled = true; }
+function clearPlan() { $('selected').dataset.step='1'; $('completion').hidden=true; plan = null; $('preview').hidden = true; $('apply').disabled = true; }
 function controls() {
+  document.querySelectorAll('#show-reports, #guide-action, #metrics button').forEach(b=>b.disabled=busy);
   $('refresh').disabled = busy; $('target').disabled = busy;
   $('usage-7').disabled=busy||!selected; $('usage-30').disabled=busy||!selected;
   $('doctor').disabled=busy||!fresh;$('doctor-skill').disabled=busy||!fresh||!selected;
@@ -63,8 +64,8 @@ async function api(path, body) {
       throw new Error(advice?advice[1]+'（'+message+'）':message);
     } return data;
   } catch(error) {
-    if(error.name === 'AbortError') throw new Error('等候超過 30 秒。請確認本機服務仍在執行，再按「重新掃描」；若剛才正在套用，結果尚未確認，請先掃描確認');
-    if(error instanceof TypeError) throw new Error('無法連線到本機服務。請確認服務仍在執行，再按「重新掃描」');
+    if(error.name === 'AbortError') throw Object.assign(new Error('等候超過 30 秒。請確認本機服務仍在執行，再按「重新掃描」；若剛才正在套用，結果尚未確認，請先掃描確認'),{uncertain:true});
+    if(error instanceof TypeError) throw Object.assign(new Error('無法連線到本機服務。請確認服務仍在執行，再按「重新掃描」'),{uncertain:true});
     throw error;
   } finally { clearTimeout(timer); }
 }
@@ -86,12 +87,19 @@ function renderRows() {
   });
   $('count').textContent = t?.skills ? `顯示 ${rows.length} / ${t.skills.length}` : '待掃描';
   $('empty').hidden = !t?.skills || rows.length > 0;
+  $('empty').querySelector('h2').textContent=t?.skills?.length?'沒有符合的技能':'目前位置和來源都沒有技能';
+  $('empty').querySelector('p').textContent=t?.skills?.length?'試試其他關鍵字，或切回全部技能。':'確認左側的目錄，或執行 skillctl init 選取正確的來源與位置。';
   const c = t?.counts;
   $('metrics').replaceChildren();
   for(const [key,title,note] of [['installed','本機已有','找到的技能'],['managed','已納管','已有管理收據'],['unmanaged','未納管','可先檢查再接管'],['missing','尚未安裝','僅在上游來源']]) {
-    const card=node('div',undefined,'metric');card.append(node('span',title,'metric-label'),node('span',c ? c[key] : '—','metric-value'),node('span',note,'metric-note'));$('metrics').append(card);
+    const card=node('button',undefined,'metric');
+    const filter={installed:'installed',managed:'managed',unmanaged:'unmanaged',missing:'missing'}[key];
+    card.setAttribute('aria-pressed',String(activeFilter===filter));
+    card.addEventListener('click',()=>{activeFilter=activeFilter===filter?'all':filter;$('query').value='';closeDetail();});
+    card.append(node('span',title,'metric-label'),node('span',c ? c[key] : '—','metric-value'),node('span',note,'metric-note'));$('metrics').append(card);
   }
   $('stats').textContent = c ? `本機已有 ${c.installed} · 已納管 ${c.managed} · 未納管 ${c.unmanaged} · 尚未安裝 ${c.missing} · 需檢查 ${c.attention}` : '尚未完成掃描，數量待確認。';
+  renderGuide(t);
   if(t?.error) notice(t.error, true);
   for(const row of rows) {
     const tr = node('tr', undefined, selected?.path === row.path ? 'active-row':'');
@@ -234,6 +242,8 @@ async function selectSkill(row) {
   $('rollback-info').textContent=row.rollback_depth?`可復原 ${row.rollback_depth} 次；每次還原最近一筆變更，先預覽影響。`:'尚無可復原紀錄。';
   $('workspace').classList.add('has-selection');$('skill-description').textContent=row.description||row.error||'';
   document.querySelector('.detail').scrollTop=0;
+  const recommended = ({missing:'install','update-available':'install','local-drift':'merge',customized:'merge','unmanaged-local':'adopt','unmanaged-conflict':'adopt','unmanaged-identical':'adopt'})[row.status];
+  for(const action of ['install','adopt','merge','keep','rollback']) $(action).classList.toggle('primary',action===recommended);
   $('skill-name').textContent = row.name; $('skill-path').textContent = row.path || '';
   $('reason').textContent = reasons[row.status] || row.status; $('revision').textContent = '';
   $('diffs').textContent = '讀取差異中…'; $('hashes').replaceChildren(); resetQuality(); resetUsage(); renderRows();
@@ -251,15 +261,18 @@ async function selectSkill(row) {
   await Promise.all([loadQuality(row),loadUsage(row)]);
   notice('已載入 '+row.name+'；檢查差異後再預覽。');
   $('skill-name').focus({preventScroll:true});
+  if (matchMedia('(max-width:680px)').matches) $('workspace').scrollIntoView({block:'start'});
 }
 async function load(preserve=false) {
   const oldName = preserve ? selected?.name : null;
   clearPlan(); selected = null; fresh = false;
   invocation=null;$('doctor-report').hidden=true;
   $('workspace').classList.remove('has-selection','expanded');$('expand-detail').setAttribute('aria-pressed','false');$('expand-detail').textContent='展開詳情';
-  if(!inventory) {
+  if (!inventory || inventory.inspection) {
     notice('正在連線並載入管理位置…');
     inventory = await api('/api/config');
+    if (inventory.inspection) { renderProject(inventory.inspection); return; }
+    $('page-eyebrow').textContent=inventory.demo?'示範工作區 · 資料僅暫存':'本機工作區';
     $('source').textContent = inventory.source; $('target').replaceChildren();
     for(const t of inventory.targets) { const option = node('option',t.label); option.value = t.id; $('target').append(option); }
     try {
@@ -269,6 +282,7 @@ async function load(preserve=false) {
     } catch(_) { /* Storage may be disabled; scanning still works. */ }
   }
   const t = target();
+  resetPerformance();
   try { sessionStorage.setItem('skillctl-target-path',t.path); } catch(_) {}
   $('welcome').hidden = false; $('selected').hidden = true; renderRows();
   notice(`正在掃描 ${t.label} 並核對檔案雜湊…${t.skills ? ' 下方為上次結果，完成後更新。' : ' 數量待確認，尚未載入不代表沒有技能。'}`);
@@ -276,6 +290,7 @@ async function load(preserve=false) {
   const scanned = result.targets[0];
   if(scanned.error) throw new Error(scanned.error);
   Object.assign(t,scanned); fresh=true; renderRows();
+  if (!$('reports').hidden) loadPerformance();
   notice(`已完成 ${t.label} 掃描（${new Date().toLocaleTimeString()}）。統計僅涵蓋此位置。`);
   const row = target()?.skills.find(r => r.name === oldName);
   if(row) await selectSkill(row);
@@ -283,6 +298,8 @@ async function load(preserve=false) {
 function installLocation() {
   const destination=inventory?.targets.find(t=>t.id===$('install-target').value);
   $('install-location').textContent=destination ? destination.path+' / '+selected.name : '';
+  $('install').classList.toggle('primary',!!selected?.has_source && (destination?.id!==target()?.id ||
+    ['missing','update-available'].includes(selected?.status)));
 }
 const diagnosticAdvice={...reasons,invalid:'修正以下結構或引用問題後重新診斷；此頁不會自動改寫。',linked:'這是連結目錄。請以啟動參數配置其實體位置再管理。',nested:'技能位於巢狀目錄。請配置實際包含技能的目錄。'};
 async function diagnose(name=null) {
@@ -307,10 +324,13 @@ async function preview(action) {
   clearPlan(); notice('正在計算預覽，尚未修改技能…');
   const destination=action==='install'?$('install-target').value:target().id;
   const result = await api('/api/preview',{target:destination,name:selected.name,action});
+  $('selected').dataset.step='2';
   plan = result; $('preview').hidden = false; $('preview').classList.toggle('blocked',!result.plan_id&&result.result.action!=='unchanged');
   $('plan-title').textContent = ({adopt:'接管現有技能',keep:'保留全部本機內容',merge:'合併上游更新',install:result.result.action==='would-update'?'更新已安裝技能':'安裝技能',rollback:'復原最近一次變更'})[action];
   $('plan-destination').textContent='目的位置：'+result.target.label+' · '+result.target.path+' / '+result.name;
   const ok = !!result.plan_id;
+  $('plan-stage').textContent = ok ? '核對變更 · 尚未寫入' : '尚未寫入';
+  $('apply').textContent = action === 'rollback' ? '確認復原' : '套用此預覽';
   $('plan-summary').textContent = result.result.action==='unchanged' ? '內容已與上游一致，無需套用。' : !ok ? '合併被擋：以下衝突需要先處理。尚未修改任何技能檔案。' : action === 'install' ?
     `將${result.result.action==='would-update'?'更新':'安裝'} ${result.result.changes.length} 個檔案變更，建立收據與復原紀錄。請核對目的位置。` : action === 'rollback' ?
     (result.result.removes_directory?'這是首次安裝的復原：將移除此技能目錄及管理收據。':result.result.restores_managed?'將還原上一份檔案與管理收據，最近一次變更會被撤回。':'將還原接管前的檔案並取消接管；原有技能仍保留。') : action === 'adopt' ?
@@ -330,7 +350,9 @@ async function preview(action) {
   $('plan-expiry').textContent = ok ? '預覽 10 分鐘內有效。套用前會重新核對檔案與收據；內容有變就必須重新預覽。' : '可取消後選擇保留本機，或在本機手動處理衝突後重新預覽。';
   if(result.result.action==='unchanged')$('plan-expiry').textContent='本機已是最新內容，無需套用。';
   notice(result.result.action==='unchanged'?'本機已與上游一致。':ok ? '預覽已完成；檢查下方結果後，才會開放套用。' : '預覽發現衝突，無法套用。',!ok&&result.result.action!=='unchanged');
-  $('preview').scrollIntoView({block:'nearest',behavior:'smooth'}); controls();
+  $('preview').scrollIntoView({block:'start',behavior:'instant'});
+  $('plan-title').focus({preventScroll:true});
+  controls();
 }
 $('query').addEventListener('input',renderRows);
 function closeDetail(restoreFocus=false) {
@@ -344,7 +366,7 @@ $('reset-search').addEventListener('click',()=>{activeFilter='all';$('query').va
 $('close-detail').addEventListener('click',()=>closeDetail(true));
 $('expand-detail').addEventListener('click',()=>{const expanded=$('workspace').classList.toggle('expanded');$('expand-detail').setAttribute('aria-pressed',String(expanded));$('expand-detail').textContent=expanded?'回到清單':'展開詳情';});
 for(const mode of ['unified','split'])$(mode).addEventListener('click',()=>{diffMode=mode;for(const key of ['unified','split'])$(key).setAttribute('aria-pressed',String(key===mode));renderDiff(comparison);});
-document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('query').focus();}if(event.key==='Escape'&&!busy&&selected)closeDetail(true);});
+document.addEventListener('keydown',event=>{if(inventory?.inspection)return;if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('query').focus();}if(event.key==='Escape'&&!busy&&selected)closeDetail(true);});
 $('target').addEventListener('change',()=>task(()=>load()));
 $('refresh').addEventListener('click',()=>task(async()=>{notice('');await load();}));
 for(const action of ['adopt','keep','merge','install','rollback']) $(action).addEventListener('click',()=>task(()=>preview(action)));
@@ -359,9 +381,20 @@ $('copy-invoke').addEventListener('click',async()=>{
 $('cancel').addEventListener('click',()=>{clearPlan();controls();notice('已取消預覽；尚未套用。');});
 $('apply').addEventListener('click',()=>task(async()=>{
   const id=plan.plan_id,destination=plan.target_id;clearPlan();
-  const result=await api('/api/apply',{plan_id:id});
+  notice('正在核對預覽並套用變更…');
+  let result;
+  try { result=await api('/api/apply',{plan_id:id}); }
+  catch (error) {
+    if (error.uncertain) fresh=false;
+    throw error;
+  }
   if(destination!==target().id){$('target').value=destination;activeFilter='all';$('query').value='';}
-  await load(true);
+  try { await load(true); }
+  catch (error) { throw new Error('變更已套用，重新掃描失敗。請勿重複套用。'+error.message); }
+  if (selected) {
+    $('selected').dataset.step='3';
+    $('completion').hidden=false;
+    $('completion').textContent=result.result.action==='rolled-back'?'已復原並重新掃描。':'已套用並重新掃描。'+(selected.rollback_depth?'如需撤回，請選「預覽復原」。':'');
+  }
   notice('已套用：' + ({adopted:'接管完成，原檔保留。',kept:'已保留本機內容。',merged:'合併完成，本機修改已保留。',installed:'安裝／更新完成，可檢查呼叫指引。','rolled-back':'已復原最近一次變更。'}[result.result.action] || result.result.action));
 }));
-task(()=>load());
