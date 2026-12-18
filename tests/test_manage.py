@@ -47,6 +47,23 @@ class ManagementTests(unittest.TestCase):
         self.assertTrue(result['plan_id'])
         return self.app.apply(result['plan_id'],target)
 
+    def test_portable_catalog_is_filtered_stable_and_content_bound(self):
+        catalog = lambda: self.app.listing('Codex', catalog=True)
+        self.assertEqual(catalog(), {'schema': 'skillctl.catalog.v1', 'skills': []})
+        self.install()
+        before = fingerprint(self.root)
+        first = catalog()
+        self.assertEqual(first, self.app.listing('Codex', '相機', catalog=True))
+        self.assertEqual([], self.app.listing('Codex', 'unrelated', catalog=True)['skills'])
+        self.assertEqual(before, fingerprint(self.root))
+        row, = first['skills']
+        self.assertEqual(set(row), {'name', 'sha256', 'status'})
+        self.assertEqual((row['name'], row['status']), ('example-skill', 'current'))
+        self.assertRegex(row['sha256'], r'^[a-f0-9]{64}$')
+        self.assertIn('path', self.app.listing('Codex')['skills'][0])
+        (self.codex/'example-skill/notes.txt').write_text('changed')
+        self.assertNotEqual(row['sha256'], catalog()['skills'][0]['sha256'])
+
     def test_queries_no_network_or_mutation_and_quality_versions(self):
         self.install()
         before=fingerprint(self.root)

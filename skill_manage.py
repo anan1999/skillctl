@@ -1,5 +1,6 @@
 """Manage agent skills locally. Use dashboard to open the interactive management page."""
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -94,7 +95,7 @@ class Management:
                             for key in ('usage_report', 'quality_report')},
                 'network': False, 'service_required': False}
 
-    def listing(self, label=None, query=''):
+    def listing(self, label=None, query='', catalog=False):
         label, manager = self.manager(label)
         rows = manager.scan()
         found = {row['name'] for row in rows if Path(row['path']).parent == manager.target}
@@ -117,6 +118,18 @@ class Management:
                 except (ValueError, OSError):
                     pass
         query = query.casefold()
+        if catalog:
+            skills = []
+            for row in rows:
+                if not row.get('adoptable') or not row.get('files'):
+                    continue
+                if query not in (row['name']+' '+row['description']).casefold():
+                    continue
+                manifest = json.dumps(row['files'], sort_keys=True, separators=(',', ':'))
+                skills.append(dict(name=row['name'], status=row['status'],
+                                   sha256=hashlib.sha256(manifest.encode('ascii')).hexdigest()))
+            return {'schema': 'skillctl.catalog.v1',
+                    'skills': sorted(skills, key=lambda item: item['name'])}
         fields = ('name', 'status', 'description', 'path', 'source', 'adoptable', 'error', 'advice')
         return {'target': label, 'path': str(manager.target),
                 'skills': [{key: row[key] for key in fields if key in row}
@@ -280,6 +293,8 @@ def main(argv=None):
         command.add_argument('--target', help='Configured target label')
     listing = sub.add_parser('list')
     listing.add_argument('--query', default='')
+    listing.add_argument('--catalog', action='store_true',
+                         help='Export installed skill names, statuses and content hashes only')
     usage = sub.add_parser('usage')
     usage.add_argument('name', nargs='?')
     usage.add_argument('--days', type=int, choices=(7, 30), default=7)
@@ -345,7 +360,7 @@ def main(argv=None):
         elif args.command == 'task':
             result = skill_task.dispatch(app,args)
         elif args.command == 'list':
-            result = app.listing(args.target, args.query)
+            result = app.listing(args.target, args.query, catalog=args.catalog)
         elif args.command == 'usage':
             result = app.usage(args.name, args.days, args.target, args.refresh)
         elif args.command in ('quality', 'doctor'):
