@@ -11,7 +11,7 @@
 1. Review first runs under [Trial reports](https://github.com/anan1999/skillctl/issues?q=is%3Aissue%20%22%5BTrial%5D%22%20in%3Atitle). Preserve the reported outcome and step. Separate completed samples, interrupted runs, setup failures and walkthrough-only feedback.
 2. Reproduce problems with a disposable example. Label actionable reports `bug`, `documentation` or `enhancement`. Link duplicates to the original issue. Ask for a minimal example if evidence is missing.
 3. Link the fix and regression test. Include the first fixed version when available. Invite the reporter to retry. Record maintainer verification and reporter confirmation separately.
-4. Treat voluntary reports as qualitative feedback. Never infer an install count, success rate or real-project adoption from issue counts. Keep missing outcomes unknown.
+4. Treat voluntary reports as qualitative feedback. Never infer an install count, success rate or real-project adoption from issue counts. Keep missing outcomes and the default “Not confirmed” separate from successful or failed runs.
 
 ## Testing a change
 

@@ -41,6 +41,13 @@ jobs:
             fields = form["body"].reject { |item| item["type"] == "markdown" }
             ids = fields.map { |item| item.fetch("id") }
             abort name if ids.empty? || ids.uniq != ids
+            if name == "01-trial.yml"
+              {"outcome" => "Not confirmed", "step" => "Not specified"}.each do |id, neutral|
+                attrs = fields.find { |f| f["id"] == id }.fetch("attributes")
+                first = attrs.fetch("options").fetch(attrs.fetch("default", 0))
+                abort "Biased default for #{id}" unless first.start_with?(neutral + " /")
+              end
+            end
             fields.each { |item| item.fetch("attributes").fetch("label") }
             %w[README.md docs/feedback.md docs/quickstart.zh-TW.md skill_dashboard.html].each do |file|
               abort "Missing #{name} in #{file}" unless File.read(file).include?("issues/new?template=#{name}")
