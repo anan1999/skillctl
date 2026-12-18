@@ -269,6 +269,9 @@ def main(argv=None):
     parser.add_argument('--version', action='version', version='skillctl ' + skill_feedback.VERSION)
     sub = parser.add_subparsers(dest='command')
     skill_feedback.add_parsers(sub)
+    budget = sub.add_parser('budget', allow_abbrev=False, help='Inspect a protected agentctl dispatch receipt')
+    budget.add_argument('--receipt', type=Path, required=True)
+    budget.add_argument('--target', help='Also verify a configured harness binding')
     registry = sub.add_parser('harnesses', help='List built-ins or validate an adapter without executing it')
     registry.add_argument('--adapter', type=Path)
     evidence = sub.add_parser('evidence', help='Check an agentctl execution against a named target')
@@ -351,6 +354,19 @@ def main(argv=None):
         command.add_argument('--target', help='Configured target label, not an arbitrary path')
     args = parser.parse_args(argv)
     try:
+        if ((args.command == 'task' and args.task_action == 'run')
+                or (args.command == 'compare' and args.compare_action != 'prepare')):
+            from budget_report import require_unprotected
+            require_unprotected()
+        if args.command == 'budget':
+            expected = None
+            if args.target is not None:
+                expected = Management(load_config(args.config)).harness(args.target)
+                if not expected:
+                    raise ValueError('Target has no harness binding')
+            report = skill_harness.check_dispatch(args.receipt, expected)
+            print(json.dumps(report, indent=2))
+            return 0 if report['ok'] else 1
         if args.command == 'harnesses':
             print(json.dumps(skill_harness.registry(args.adapter), indent=2))
             return 0

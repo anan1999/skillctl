@@ -69,3 +69,16 @@ def evidence(plan, catalog, expected):
             'skills': [dict(s, installed_match=(installed[s['name']] == s['sha256']
                        if s['name'] in installed else None)) for s in selected],
             'scope': 'Adapter claims only. Matching hashes do not verify runtime loading or task quality.'}
+
+
+def check_dispatch(path, expected=None):
+    from budget_report import validate
+    row = validate(read_json(path))
+    if expected is not None and row['harness'] != expected:
+        raise ValueError('Dispatch conflicts with the selected target')
+    return dict(schema='skillctl.dispatch.v1', ok=row['status'] != 'stopped',
+                dispatch_id=row['id'], harness=row['harness'], source=row['source'],
+                status=row['status'], reason=row['reason'], reserved_cents=row['reserved_cents'],
+                input_tokens=row['input_tokens'], output_tokens=row['output_tokens'],
+                binding_checked=expected is not None,
+                scope='Route evidence only. No proof of payment source, skill loading or answer quality.')
