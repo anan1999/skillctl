@@ -1,0 +1,47 @@
+name: First run / 試用心得
+description: Tell us what worked or where you got stuck, even before installation.
+title: "[Trial] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public issue · 公開回報** — English or 中文 welcome.
+        Use made-up examples. Omit private paths, credentials, conversations and skill contents.
+        請勿貼上私人路徑、金鑰、對話、技能內容或未遮蔽的截圖。
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How far did you get? / 試用結果
+      options:
+        - Completed the sample / 完成範例
+        - Started but stopped / 途中卡住
+        - Could not start / 無法開始
+        - Read the walkthrough only / 只看了圖解
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: Which step are you commenting on? / 想回饋哪一步？
+      options:
+        - Finding the right command / 選擇指令
+        - Getting uv, Python or Git / 準備環境
+        - Download or install / 下載或安裝
+        - Running skillctl try / 執行範例
+        - Preview, merge or rollback / 預覽、合併或復原
+        - Dashboard or a real project / 管理介面或實際專案
+        - Other / 其他
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: What helped or got in the way? / 哪裡有幫助或讓你卡住？
+      placeholder: "One sentence is enough. 一句話就可以。"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment (optional) / 環境摘要（選填）
+      description: "Review and copy only the environment line from skillctl feedback or the dashboard. Skip if unavailable."

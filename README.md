@@ -4,6 +4,18 @@ skillctl helps teams inspect, install, and update `SKILL.md` files across Claude
 
 [Read the walkthrough](docs/demo.md) · [繁體中文快速入門](docs/quickstart.zh-TW.md) · [CLI guide](docs/guide.md) · [Agent integration](docs/integration.md)
 
+## Try it without a project
+
+With [uv](https://docs.astral.sh/uv/) and Git on your PATH, run this from any folder.
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl try
+```
+
+Watch an update stop before overwriting a local rule, merge both edits, then restore the previous copy. All six checks use temporary sample files. The command needs no agent, account or API key. The first download needs internet access.
+
+[See the illustrated example](docs/demo.md) · [Other ways to try](docs/feedback.md) · [Share a first run](https://github.com/anan1999/skillctl/issues/new?template=01-trial.yml) · [Report a bug](https://github.com/anan1999/skillctl/issues/new?template=02-bug.yml) · [Suggest an improvement](https://github.com/anan1999/skillctl/issues/new?template=03-idea.yml)
+
 ## Start with your project
 
 Run one command in a project to see installed copies, repeated names, differences and missing references. No configuration is needed. This view is read-only.
@@ -132,5 +144,5 @@ CI checks local file links, images and Markdown heading links in this README and
 python -B -m unittest discover -s tests -v
 ```
 
-If an update surprises you, [open an issue](https://github.com/anan1999/skillctl/issues) with your OS, the command, and what you expected to happen. Redact private paths and skill contents. [MIT license](LICENSE)
+Use `skillctl feedback bug` to preview a link and an optional environment summary. [How to give feedback](docs/feedback.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 

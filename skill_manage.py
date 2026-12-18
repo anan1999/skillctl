@@ -14,6 +14,7 @@ from skill_quality import assess as assess_quality, parse_json
 from skill_usage import assess as assess_usage, collect, write_report
 import skill_workflow as workflow
 import skill_lock
+import skill_feedback
 from skillctl import write_json
 
 DEFAULT_CONFIG = Path.home() / '.config/skillctl/manager.json'
@@ -263,7 +264,9 @@ class Management:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument('--version', action='version', version='skillctl ' + skill_feedback.VERSION)
     sub = parser.add_subparsers(dest='command')
+    skill_feedback.add_parsers(sub)
     start = sub.add_parser('start', help='Inspect project skills without setup or installation')
     start.add_argument('project', nargs='?', type=Path, default=Path('.'))
     start.add_argument('--source', type=Path, help='Local reference skill collection')
@@ -341,6 +344,10 @@ def main(argv=None):
         command.add_argument('--target', help='Configured target label, not an arbitrary path')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'try':
+            return skill_feedback.trial(args)
+        if args.command == 'feedback':
+            return skill_feedback.feedback(args)
         if args.command in (None, 'start'):
             from skill_overview import start
             return start(args)

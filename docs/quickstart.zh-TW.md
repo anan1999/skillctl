@@ -6,6 +6,18 @@ skillctl 幫你看差異、擋下覆蓋，再讓你選擇保留或合併。
 如果你已經有一些會自行修改的 skills，或在不同專案、不同 agent 之間使用，
 這就是它要幫忙解決的問題。管理時才執行，不需要常駐服務。
 
+## 先用範例試一次
+
+已安裝 [uv](https://docs.astral.sh/uv/) 和 Git 的話，在任意資料夾執行下方指令。首次下載需要網路，試用本身只使用暫存範例，不需要設定 agent 或 API 金鑰。
+
+```sh
+uvx --from git+https://github.com/anan1999/skillctl.git skillctl try
+```
+
+看到六個 `[ok]` 和 `Trial passed`，表示已實測擋下覆蓋、保留雙方修改並復原原本的檔案。試用結束會清除暫存副本。
+
+[其他試用方式](feedback.md) · [分享試用結果](https://github.com/anan1999/skillctl/issues/new?template=01-trial.yml) · [回報問題](https://github.com/anan1999/skillctl/issues/new?template=02-bug.yml) · [提出建議](https://github.com/anan1999/skillctl/issues/new?template=03-idea.yml)
+
 ## 先看自己的專案
 
 第一次使用可以直接在專案目錄執行下方指令。它只讀取專案中的技能，列出同名副本、版本差異與缺少來源的項目。點開副本就能看檔案與行級差異，不會寫入或啟用管理功能。
@@ -148,5 +160,4 @@ python -X utf8 skill_manage.py apply YOUR_PLAN_ID
 - [完整命令與架構](guide.md)
 - [這次新手流程的驗證範圍](onboarding-verification.md)
 
-遇到不清楚的地方，可以到 [GitHub issues](https://github.com/anan1999/skillctl/issues)
-說明用哪個 agent、作業系統與卡在哪一步。分享前移除私人路徑、技能內容與金鑰。
+執行 `skillctl feedback` 或在管理頁底部點選「試用回饋 / Feedback」，可先檢視環境摘要，再自行決定是否複製到[公開表單](feedback.md)。請勿分享私人路徑、技能內容、對話與金鑰。

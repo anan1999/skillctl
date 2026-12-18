@@ -3,7 +3,9 @@
 **The problem:** you customize an AI skill, then an upstream update threatens to
 replace your project instructions. skillctl lets you see and handle that change.
 
-If you have uv and Git, try it in one command:
+For a terminal check with automatic rollback, run [the disposable trial](feedback.md). You can [share feedback](feedback.md#review-before-sharing) even if setup fails.
+
+To save an illustrated report with uv and Git, run this command.
 
 ```sh
 uvx --from git+https://github.com/anan1999/skillctl.git skillctl demo --open

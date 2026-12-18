@@ -1,3 +1,17 @@
+#feedback-dialog {
+  width:min(32rem, 92vw); max-height:90vh; padding:1.4rem; color:var(--ink);
+  border:1px solid var(--line); border-radius:1rem; box-shadow:0 20px 80px #132f3840;
+}
+#feedback-dialog::backdrop {background:#10232d77}
+.feedback-heading, #feedback-dialog a {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem}
+.feedback-heading h2 {margin:0; font-size:1.25rem}
+#feedback-dialog p, #feedback-dialog a span {color:var(--muted); font-size:.875rem; font-weight:400}
+#feedback-dialog a {padding:.85rem; margin:.5rem 0; border:1px solid var(--line); border-radius:.6rem; color:var(--accent); font-weight:650; text-decoration:none}
+#feedback-dialog a:hover, #feedback-dialog a:focus-visible {background:var(--wash)}
+#feedback-dialog label {display:block; margin:1.25rem 0 .4rem; font-size:.875rem}
+#feedback-info {display:block; width:100%; padding:.65rem; border:1px solid var(--line); border-radius:.5rem; background:var(--paper); color:var(--ink); margin-bottom:.6rem; resize:vertical}
+#feedback-status {color:var(--accent); font-size:.875rem}
+
 /* Workspace hierarchy, evidence tables and read-only inspections. */
 :root {
   --ink:#182c35; --muted:#50646e; --paper:#f4f7f8; --line:#d5dfe2;

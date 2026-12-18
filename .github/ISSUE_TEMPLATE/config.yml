@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try skillctl / 試用指南
+    url: https://github.com/anan1999/skillctl/blob/main/docs/feedback.md
+    about: Try an isolated update, merge and rollback or read the walkthrough.
+  - name: Search previous reports / 查詢既有回報
+    url: https://github.com/anan1999/skillctl/issues?q=is%3Aissue
+    about: Check open and closed issues before filing a duplicate.

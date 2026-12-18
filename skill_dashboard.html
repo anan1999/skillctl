@@ -120,5 +120,16 @@
    </div>
   </section>
  </div>
- <footer>skillctl · 本機技能管理<span>掃描與檢視不會修改技能；此頁不會執行 skill 腳本。</span></footer>
-</main></body></html>
+ <footer><button id="feedback-open" type="button">試用回饋 / Feedback</button>skillctl · 本機技能管理<span>掃描與檢視不會修改技能；此頁不會執行 skill 腳本。</span></footer>
+</main>
+<dialog id="feedback-dialog" aria-labelledby="feedback-title">
+ <div class="feedback-heading"><h2 id="feedback-title">分享使用經驗</h2><button type="button" id="feedback-close" autofocus>關閉</button></div>
+ <p>選擇一個 GitHub 公開表單。只會開啟空白表單，送出前請移除私人路徑、金鑰、對話與技能內容。</p>
+ <a href="https://github.com/anan1999/skillctl/issues/new?template=01-trial.yml" target="_blank" rel="noopener noreferrer">試用心得 · Trial <span>成功或卡住都可以分享 ↗</span></a>
+ <a href="https://github.com/anan1999/skillctl/issues/new?template=02-bug.yml" target="_blank" rel="noopener noreferrer">回報問題 · Bug <span>重現步驟與預期結果 ↗</span></a>
+ <a href="https://github.com/anan1999/skillctl/issues/new?template=03-idea.yml" target="_blank" rel="noopener noreferrer">提出建議 · Idea <span>想改善的工作流程 ↗</span></a>
+ <label for="feedback-info">環境摘要（選填，請先確認再複製）</label>
+ <textarea id="feedback-info" rows="2" readonly>__FEEDBACK_ENV__</textarea>
+ <button id="feedback-copy" type="button">複製環境摘要</button> <span id="feedback-status" role="status"></span>
+</dialog>
+</body></html>

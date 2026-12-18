@@ -1,3 +1,21 @@
+// Only the reviewed environment line can go to the clipboard.
+$('feedback-open').addEventListener('click', () => {
+  $('feedback-status').textContent = '';
+  $('feedback-dialog').showModal();
+});
+$('feedback-close').addEventListener('click', () => $('feedback-dialog').close());
+$('feedback-copy').addEventListener('click', async () => {
+  const info = $('feedback-info');
+  try {
+    await navigator.clipboard.writeText(info.value);
+    $('feedback-status').textContent = '已複製';
+  } catch {
+    info.focus();
+    info.select();
+    $('feedback-status').textContent = '請手動複製選取的文字';
+  }
+});
+
 // Orientation, dashboard evidence and local-only experiment comparisons.
 function renderGuide(t) {
   $('guide').hidden = !fresh || !t?.skills?.length || !!selected;
