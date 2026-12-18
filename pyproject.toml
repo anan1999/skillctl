@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skillctl"
-version = "0.4.0"
+version = "0.5.0"
 description = "Update agent skills while preserving local instructions."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,6 +29,6 @@ skillctl_app = [
   "README.md", "catalog.json", "demo.css", "skill_dashboard.html", "skill_dashboard.css",
   "skill_dashboard.js", "skill_tasks.css", "skill_tasks.js", "skill_workspace.css", "skill_reports.js",
   "skills/*/SKILL.md", "skills/*/agents/*.yaml", "skills/*/scripts/*.py",
-  "skills/*/references/*.md", "docs/*.md", "docs/*.png", "quality/*.json",
+  "skills/*/references/*.md", "docs/*.md", "docs/*.png", "docs/pi-review.json", "quality/*.json",
   "quality/helper_smoke.py",
 ]

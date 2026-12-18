@@ -258,7 +258,9 @@ def make_server(app, port=0):
             if not self.authorized(path.path.startswith('/api/')):
                 return
             try:
-                if path.path in ('/', '/dashboard.js', '/dashboard.css'):
+                if path.path == '/pi-review.json':
+                    self.reply(200, (ROOT / 'docs/pi-review.json').read_bytes(), 'application/json')
+                elif path.path in ('/', '/dashboard.js', '/dashboard.css'):
                     filenames, mime = {'/': (('skill_dashboard.html',), 'text/html'),
                                        '/dashboard.js': (('skill_dashboard.js', 'skill_reports.js', 'skill_tasks.js'), 'text/javascript'),
                                        '/dashboard.css': (('skill_dashboard.css', 'skill_tasks.css', 'skill_workspace.css'), 'text/css')}[path.path]

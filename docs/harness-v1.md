@@ -2,6 +2,12 @@
 
 A **target** is a directory of installed skills. A **harness ID** identifies the tool that will consume those files. An **adapter** is an explicitly chosen local executable that translates a job into calls understood by that tool. Registering a target never launches the adapter.
 
+## Review with Pi
+
+The [Pi SDK adapter](https://github.com/anan1999/agentctl/blob/68afc055e5fce110fa386517870b667f834fef49/docs/pi-adapter.md) supports a single text review through an existing Codex subscription login. For a normal Pi installation, bind the target explicitly with `--harness Team=pi`. Use the same directory for the adapter's `--skills` option. It checks the complete installed fingerprint before including the selected SKILL.md text in a role request. Benchmark prompts use supplied evidence only.
+
+To inspect the [public paired review](https://github.com/anan1999/codex-token-lab/tree/main/cases/pi-codex-review), run `skillctl dashboard --demo-reports --open`. Select **Codex 與 Pi 實測** and choose inspect, git-diff or snapshots. The percentage compares inclusive input counts. Each total includes output as well. The [12 local records](pi-review.json) contain no answer text or authentication data. Both tools passed every check on this one review. Pi ran with no tools or automatic discovery. Do not extrapolate the result to full development sessions.
+
 ## Try it offline
 
 [Run the three-project exercise](https://github.com/anan1999/agentctl/blob/main/docs/harness-v1.md) to try two synthetic harnesses with no account or model. For your own integration, use a separate configuration file first. The example below assumes a local skillctl checkout in the current directory.
