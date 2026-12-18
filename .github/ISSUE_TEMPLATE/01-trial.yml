@@ -13,6 +13,7 @@ body:
     attributes:
       label: How far did you get? / 試用結果
       options:
+        - Not confirmed / 未確認
         - Completed the sample / 完成範例
         - Started but stopped / 途中卡住
         - Could not start / 無法開始
@@ -24,6 +25,7 @@ body:
     attributes:
       label: Which step are you commenting on? / 想回饋哪一步？
       options:
+        - Not specified / 未指定
         - Finding the right command / 選擇指令
         - Getting uv, Python or Git / 準備環境
         - Download or install / 下載或安裝
