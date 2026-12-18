@@ -6,6 +6,8 @@ skillctl helps teams inspect, install, and update `SKILL.md` files across Claude
 
 ![Demo report showing the local reviewer rule and the upstream release-notes heading after a merge](docs/demo-preview.png)
 
+**[Real review benchmark](https://github.com/anan1999/codex-token-lab/blob/main/cases/skillctl-review/README.md)** · On one historical update to `skillctl-manager`, sending the `inspect --diff --json` changes instead of both full skill folders saved 10,811 input tokens per review (37.03%). A scoped Git diff saved 36.98%. All nine live reviews passed the same checks.
+
 ## Inspect your own project
 
 From a project that uses agent skills, run:
