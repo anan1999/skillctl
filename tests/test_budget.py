@@ -50,4 +50,18 @@ class BudgetTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.file.write_text(json.dumps(dict(self.row, **change)), encoding='utf-8')
                 check_dispatch(self.file)
-undefined
+
+    def test_protected_home_blocks_legacy_execution(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from budget_report import require_unprotected
+        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"AGENTCTL_HOME": home}):
+            require_unprotected()
+            for marker in ("protected-v1", "grant-v1.json", "dispatch.lock"):
+                path = Path(home) / marker
+                path.touch()
+                with self.assertRaises(ValueError):
+                    require_unprotected()
+                path.unlink()
