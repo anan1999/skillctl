@@ -1,5 +1,7 @@
 # skillctl
 
+[Check a protected dispatch](docs/budget.md) with `skillctl budget --receipt dispatch.json`. Inspect a stop reason or check that the selected harness matches a named target.
+
 skillctl helps teams inspect, install, and update `SKILL.md` files across Claude Code, Codex, Cursor, and Pi. Preview an upstream update, review it alongside local rules, and choose how to resolve conflicts before applying it. Use a portable lockfile to pin the skills a project depends on.
 
 [Read the walkthrough](docs/demo.md) · [繁體中文快速入門](docs/quickstart.zh-TW.md) · [CLI guide](docs/guide.md) · [Agent integration](docs/integration.md)
