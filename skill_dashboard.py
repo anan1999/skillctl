@@ -268,7 +268,9 @@ def make_server(app, port=0):
                                        '/dashboard.css': (('skill_dashboard.css', 'skill_tasks.css', 'skill_workspace.css'), 'text/css')}[path.path]
                     data = b'\n'.join((ROOT / filename).read_bytes() for filename in filenames)
                     if path.path == '/':
+                        from skill_feedback import environment, snippet
                         data = data.replace(b'__SESSION_TOKEN__', app.secret.encode())
+                        data = data.replace(b'__FEEDBACK_ENV__', snippet(environment()).encode())
                     self.reply(200, data, mime + '; charset=utf-8')
                 elif path.path == '/api/config':
                     self.reply(200, app.configuration())

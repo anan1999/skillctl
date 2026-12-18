@@ -1,0 +1,36 @@
+name: Bug report / 回報問題
+description: Help us reproduce an unexpected result with a small, public example.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public issue · 公開回報** — English or 中文 welcome.
+        Use made-up examples. Omit private paths, credentials, conversations and skill contents.
+        請勿貼上私人路徑、金鑰、對話、技能內容或未遮蔽的截圖。
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 重現步驟
+      description: "Include the command, using sample names and paths. 請改用虛構名稱與路徑。"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / 預期結果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened? / 實際結果
+      description: "Summarize the error. Do not paste raw logs. 請摘要錯誤，不要貼上完整紀錄。"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment (optional) / 環境摘要（選填）
+      description: "Review and copy only the environment line from skillctl feedback or the dashboard. Skip if unavailable."

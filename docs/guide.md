@@ -426,7 +426,7 @@ A receipt records the Git revision observed at install time and the exact instal
 
 ## Feedback
 
-If a workflow behaves differently than you expected, include your agent, OS, command and expected result when you [open an issue](https://github.com/anan1999/skillctl/issues).
+Run `skillctl try` for a disposable merge and rollback. Use `skillctl feedback [trial|bug|idea]` to preview a form link and optional environment line. Use `--json` for local structured output or `--open` to open an empty GitHub form. See [first-run help and privacy guidance](feedback.md).
 
 ## Development
 

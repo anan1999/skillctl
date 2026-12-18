@@ -30,10 +30,27 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Check issue templates and feedback links
+        run: |
+          ruby -ryaml - <<'RUBY'
+          dir = '.github/ISSUE_TEMPLATE'
+          YAML.safe_load_file("#{dir}/config.yml").fetch("contact_links")
+          %w[01-trial.yml 02-bug.yml 03-idea.yml].each do |name|
+            form = YAML.safe_load_file("#{dir}/#{name}")
+            form.fetch_values("name", "description", "title", "body")
+            fields = form["body"].reject { |item| item["type"] == "markdown" }
+            ids = fields.map { |item| item.fetch("id") }
+            abort name if ids.empty? || ids.uniq != ids
+            fields.each { |item| item.fetch("attributes").fetch("label") }
+            %w[README.md docs/feedback.md docs/quickstart.zh-TW.md skill_dashboard.html].each do |file|
+              abort "Missing #{name} in #{file}" unless File.read(file).include?("issues/new?template=#{name}")
+            end
+          end
+          RUBY
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           lycheeVersion: v0.24.2
-          args: --offline --include-fragments README.md 'docs/**/*.md'
+          args: --offline --include-fragments README.md CONTRIBUTING.md 'docs/**/*.md'
           fail: true
 
   test:
@@ -63,6 +80,9 @@ jobs:
           skillctl dashboard --help
           skillctl start "${{ github.workspace }}" --json
           skillctl report --help
+          skillctl --version
+          skillctl try --json
+          skillctl feedback bug --json
           skillctl inspect "${{ github.workspace }}" --json
           skillctl demo
       - name: Prepare a consumer project with drift

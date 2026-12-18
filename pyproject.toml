@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skillctl"
-version = "0.2.0"
+version = "0.3.0"
 description = "Update agent skills while preserving local instructions."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,7 +14,7 @@ keywords = ["agent-skills", "codex", "claude-code", "cursor"]
 
 [project.urls]
 Repository = "https://github.com/anan1999/skillctl"
-Issues = "https://github.com/anan1999/skillctl/issues"
+Issues = "https://github.com/anan1999/skillctl/issues/new/choose"
 
 [project.scripts]
 skillctl = "skillctl_app.cli:main"

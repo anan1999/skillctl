@@ -1,0 +1,27 @@
+name: Feature request / 提出建議
+description: Describe a workflow that could be easier.
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public issue · 公開回報** — English or 中文 welcome.
+        Use made-up examples. Omit private paths, credentials, conversations and skill contents.
+        請勿貼上私人路徑、金鑰、對話、技能內容或未遮蔽的截圖。
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to achieve? / 想完成什麼？
+    validations:
+      required: true
+  - type: textarea
+    id: friction
+    attributes:
+      label: What makes that difficult today? / 目前的困難
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What change would help? / 改善建議
