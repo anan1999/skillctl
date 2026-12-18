@@ -103,6 +103,16 @@ with tempfile.TemporaryDirectory(prefix='skillctl-ui-') as directory:
     await page.selectOption('#before','git-diff');
     assert.match(await page.innerText('#lab-result'),/0.08%/);
     await page.setViewportSize({width:390,height:844});await fit();await shot('workspace-mobile');
+    await page.click('#load-pi');
+    await page.waitForFunction(()=>document.querySelector('#lab-result').textContent.includes('91.63%'));
+    await fit();
+    assert.match(await page.innerText('#lab-result'),/pi 通過 2\/2 · 總計 2,935/);
+    await page.selectOption('#batch','1');
+    assert.equal(await page.inputValue('#before'),'codex');
+    assert.match(await page.innerText('#lab-result'),/91.57%/);
+    await page.selectOption('#batch','2');
+    assert.match(await page.innerText('#lab-result'),/55.80%/);
+    assert.match(await page.innerText('#lab-result'),/關閉工具/);
     const fixture=['base','new'].flatMap(variant=>[1,2].map(repeat=>({
       schema:'codex-token-lab.result.v1',task:'<img src=x>',variant,repeat,
       model:'fixture',effort:'low',batch_id:'a'.repeat(32),plan_id:null,skills:[],
@@ -125,6 +135,7 @@ with tempfile.TemporaryDirectory(prefix='skillctl-ui-') as directory:
     assert.match(await page.innerText('#lab-result'),/Harness · fixed/);
     assert.equal(await page.inputValue('#before'),'base');
     assert.equal(await page.inputValue('#after'),'new');
+    assert.match(await upload(paired.map((r,i)=>i? r:{...r,prompt_sha256:'c'.repeat(64)})),/提示雜湊不一致/);
     assert.match(await upload(edit({exit_code:124,correct:null})),/未確認/);
     assert(await page.locator('#save-comparison').isHidden());
     assert.match(await upload(edit({usage:{input_tokens:-1}})),/無效/);

@@ -89,6 +89,7 @@ jobs:
           skillctl report --help
           skillctl --version
           skillctl harnesses
+          python -c "import importlib.resources as r; assert r.files('skillctl_app').joinpath('docs/pi-review.json').is_file()"
           skillctl try --json
           skillctl feedback bug --json
           skillctl inspect "${{ github.workspace }}" --json

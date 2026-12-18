@@ -18,6 +18,12 @@ uvx --from git+https://github.com/anan1999/skillctl.git skillctl try
 
 [其他試用方式](feedback.md) · [分享試用結果](https://github.com/anan1999/skillctl/issues/new?template=01-trial.yml) · [回報問題](https://github.com/anan1999/skillctl/issues/new?template=02-bug.yml) · [提出建議](https://github.com/anan1999/skillctl/issues/new?template=03-idea.yml)
 
+## 比較 Codex 與 Pi
+
+執行 `skillctl dashboard --demo-reports --open`，在「Token 前後對照」選 **Codex 與 Pi 實測**。內附 12 筆[公開實測紀錄](pi-review.json)，只讀取本機資料，不會呼叫模型。可切換三種輸入格式，比較每輪通過情形與輸入 Token，另看含輸出的總量。
+
+本次兩邊各通過 6 次文字審查。Pi 停用工具與自動探索，兩邊的啟動內容不同，無法據此推估一般開發的節省比例。想實際執行可參考 [Pi 設定與限制](https://github.com/anan1999/agentctl/blob/main/docs/pi-adapter.md)。
+
 ## 串接其他 Harness
 
 參考[自訂目標與執行證據](harness-v1.md)，可在共用技能目錄明確指定工具，並在管理頁對照同一份測資的兩組結果。

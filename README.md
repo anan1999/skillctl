@@ -22,6 +22,8 @@ Watch an update stop before overwriting a local rule, merge both edits, then res
 
 Use `skillctl harnesses` for supported layouts. Explicitly bind a shared skill folder to a tool, pass selected file hashes to agentctl, and compare two harnesses on the same Token Lab fixture. No background service is required.
 
+**[Pi and Codex on a real skillctl update](https://github.com/anan1999/codex-token-lab/tree/main/cases/pi-codex-review)** · Both passed 6/6 text reviews. In both harnesses, sending the skillctl diff instead of both full folders saved about 10,810 input tokens per review. Explore the paired results offline with `skillctl dashboard --demo-reports --open` and select **Codex 與 Pi 實測**.
+
 ## Start with your project
 
 Run one command in a project to see installed copies, repeated names, differences and missing references. No configuration is needed. This view is read-only.

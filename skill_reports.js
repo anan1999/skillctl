@@ -164,6 +164,7 @@ function compareRows(rows, before, after) {
   const result={base:0,candidate:0,measured:0,regressed:0,items:[]};
   for(const [repeat,{a,b}] of [...pairs].sort(([a],[b])=>a-b)) {
     if(!a || !b) throw Error('第 '+repeat+' 次缺少配對，無法比較。');
+    if(a.fixedVariant && a.prompt_sha256!==b.prompt_sha256) throw Error('同一組的提示雜湊不一致。');
     const x=a.usage?.input_tokens,y=b.usage?.input_tokens;
     const valid=a.correct&&b.correct&&x!=null&&y!=null;
     const label=a.correct&&!b.correct?'退步':!a.correct&&b.correct?'改善':!a.correct?'兩者未通過':valid?'皆通過':'缺少用量';
@@ -181,6 +182,7 @@ function labGroups(rows) {
   for(const r of rows) {
     if(r?.schema!=='codex-token-lab.result.v1'||!hex(r.batch_id,32)||!hex(r.benchmark_sha256,64)||
        (r.harness!==undefined && (typeof r.harness!=='string'||!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(r.harness)))||
+       (r.prompt_sha256!==undefined && !hex(r.prompt_sha256,64))||
        ![r.model,r.effort,r.task,r.variant,r.run_id].every(identifier)||typeof r.synthetic!=='boolean'||
        !(r.plan_id===null||hex(r.plan_id,32))||!Array.isArray(r.skills)||(r.skills.length&&!r.plan_id)||
        r.skills.some(s=>!identifier(s?.name)||!hex(s.sha256,64))||new Set(r.skills.map(s=>s.name)).size!==r.skills.length||
@@ -189,7 +191,7 @@ function labGroups(rows) {
     if(!groups.has(k)) groups.set(k,[]);
     const {schema,batch_id,task,model,effort,variant,repeat,synthetic,benchmark_sha256,
            run_id,plan_id,skills,correct,exit_code,usage}=r;
-    groups.get(k).push({schema,batch_id,task,harness:r.harness,model,effort,variant,repeat,synthetic,benchmark_sha256,
+    groups.get(k).push({schema,batch_id,task,harness:r.harness,prompt_sha256:r.prompt_sha256,model,effort,variant,repeat,synthetic,benchmark_sha256,
                         run_id,plan_id,skills,correct,exit_code,usage});
   }
   // A paired harness batch has one independent comparison per fixed fixture variant.
@@ -228,6 +230,15 @@ function showComparison() {
     if(delta>0||regressed) summary.classList.add('regression');
     const source=example?'公開實測 · 非本機使用量':sample.synthetic?'合成示範 · 不代表實際用量':'匯入紀錄 · 依檔案自述';
     panel.append(node('p',source+' ｜ '+(sample.fixedVariant?'Harness · '+sample.fixedVariant+' · ':sample.harness?sample.harness+' · ':'')+sample.model+' · '+sample.effort,'provenance'),summary);
+    if(example==='pi') {
+      const outcomes=[a,b].map(name=>{
+        const runs=rows.filter(r=>r.variant===name);
+        const total=runs.reduce((n,r)=>n+r.usage.input_tokens+r.usage.output_tokens,0);
+        return name+' 通過 '+runs.filter(r=>r.correct).length+'/'+runs.length+' · 總計 '+numberText(total)+' Token';
+      });
+      panel.append(node('p',outcomes.join(' ｜ '),'caption'),
+        node('p','上方百分比只比較輸入，總計含輸出。Pi 關閉工具與自動探索。兩邊的啟動內容不同，這次只測同一份文字審查。','caption'));
+    }
     if(measured) {
       for(const [label,value] of [[a,base],[b,candidate]]) {
         const bar=node('div',undefined,'bar-line'),gauge=node('meter');
@@ -260,13 +271,16 @@ function showComparison() {
     };
     if(example) {
       const link=node('a','檢視公開案例與限制 ↗');
-      link.href='https://github.com/anan1999/codex-token-lab/blob/06df5006b1663e9007fac53acf43c403cf757a70/cases/skillctl-review/README.md';
+      link.href=example==='pi'
+        ? 'https://github.com/anan1999/codex-token-lab/tree/main/cases/pi-codex-review'
+        : 'https://github.com/anan1999/codex-token-lab/blob/06df5006b1663e9007fac53acf43c403cf757a70/cases/skillctl-review/README.md';
       link.target='_blank';link.rel='noreferrer noopener';panel.append(link);
     }
   } catch(error) { panel.append(node('p',error.message,'conflict')); }
 }
 function chooseVariants() {
   const names=[...new Set(groups[Number($('batch').value)].map(r=>r.variant))];
+  if(example==='pi') names.sort();
   for(const key of ['before','after']) $(key).replaceChildren(...names.map(name=>new Option(name,name)));
   $('after').selectedIndex=names.length>1?1:0;
   showComparison();
@@ -303,6 +317,19 @@ $('lab-file').onchange=async event=>{
 $('batch').onchange=chooseVariants;
 $('before').onchange=$('after').onchange=showComparison;
 $('forget-lab').onclick=resetLab;
+$('load-pi').onclick=async()=>{
+  resetLab();
+  const version=labVersion;
+  $('lab-status').textContent='正在讀取內附案例…';
+  try {
+    const response=await fetch('/pi-review.json');
+    if(!response.ok) throw Error();
+    const rows=await response.json();
+    if(version===labVersion) loadRows(rows,'pi');
+  } catch {
+    if(version===labVersion) $('lab-status').textContent='無法載入內附案例，請檢查安裝版本。';
+  }
+};
 $('load-example').onclick=()=>{
   resetLab();
   // Public skillctl review, Token Lab commit 06df500. Input counts only.
