@@ -119,6 +119,12 @@ with tempfile.TemporaryDirectory(prefix='skillctl-ui-') as directory:
     assert.equal(await page.locator('#reports img').count(),0);
     const edit=fields=>fixture.map((r,i)=>i===3?{...r,...fields}:r);
     assert.match(await upload(edit({model:'different'})),/不一致/);
+    assert.match(await upload(edit({harness:'unbound'})),/不一致/);
+    const paired=fixture.map(r=>({...r,harness:r.variant,variant:'fixed'}));
+    assert.match(await upload(paired),/20.00%/);
+    assert.match(await page.innerText('#lab-result'),/Harness · fixed/);
+    assert.equal(await page.inputValue('#before'),'base');
+    assert.equal(await page.inputValue('#after'),'new');
     assert.match(await upload(edit({exit_code:124,correct:null})),/未確認/);
     assert(await page.locator('#save-comparison').isHidden());
     assert.match(await upload(edit({usage:{input_tokens:-1}})),/無效/);

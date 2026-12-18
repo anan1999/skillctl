@@ -88,6 +88,7 @@ jobs:
           skillctl start "${{ github.workspace }}" --json
           skillctl report --help
           skillctl --version
+          skillctl harnesses
           skillctl try --json
           skillctl feedback bug --json
           skillctl inspect "${{ github.workspace }}" --json

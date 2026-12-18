@@ -8,13 +8,14 @@ import re
 import time
 import uuid
 
-from skillctl import AGENTS, Manager, fingerprint
+from skillctl import Manager, fingerprint
 from skillctl_content import is_link, valid_name
 from skill_quality import assess as assess_quality, parse_json
 from skill_usage import assess as assess_usage, collect, write_report
 import skill_workflow as workflow
 import skill_lock
 import skill_feedback
+import skill_harness
 from skillctl import write_json
 
 DEFAULT_CONFIG = Path.home() / '.config/skillctl/manager.json'
@@ -53,6 +54,7 @@ def load_config(path):
         raise ValueError('Configure at least one named target')
     if any(not isinstance(label, str) or not label.strip() for label in targets):
         raise ValueError('Target labels must be nonempty strings')
+    skill_harness.bindings(config.get('harnesses', {}), targets)
     # Keep the original target path until Manager validates symlinks.
     for value in targets.values():
         absolute_path(value)
@@ -61,16 +63,6 @@ def load_config(path):
         if config.get(key) is not None:
             config[key] = absolute_path(config[key])
     return config
-
-
-def harness(path):
-    text = str(path).replace('\\', '/').rstrip('/').lower()
-    if text.endswith('/.codex/skills'):
-        return 'codex'
-    for name, entry in AGENTS.items():
-        if any(text.endswith('/' + entry[scope]) for scope in ('user', 'project')):
-            return name
-    return None
 
 
 class Management:
@@ -88,9 +80,13 @@ class Management:
         label, path = self.target(label)
         return label, Manager(self.config['source'], path, self.config['state'])
 
+    def harness(self, label):
+        label, path = self.target(label)
+        return self.config.get('harnesses', {}).get(label) or skill_harness.harness(path)
+
     def locations(self):
         return {'source': str(self.config['source']), 'state': str(self.config['state']),
-                'targets': [{'label': label, 'path': str(path), 'harness': harness(path)}
+                'targets': [{'label': label, 'path': str(path), 'harness': self.harness(label)}
                             for label, path in self.config['targets'].items()],
                 'reports': {key: str(self.config[key]) if self.config.get(key) else None
                             for key in ('usage_report', 'quality_report')},
@@ -129,7 +125,8 @@ class Management:
                 manifest = json.dumps(row['files'], sort_keys=True, separators=(',', ':'))
                 skills.append(dict(name=row['name'], status=row['status'],
                                    sha256=hashlib.sha256(manifest.encode('ascii')).hexdigest()))
-            return {'schema': 'skillctl.catalog.v1',
+            bound = self.config.get('harnesses', {}).get(label)
+            return {'schema': 'skillctl.catalog.v1', **({'harness': bound} if bound else {}),
                     'skills': sorted(skills, key=lambda item: item['name'])}
         fields = ('name', 'status', 'description', 'path', 'source', 'adoptable', 'error', 'advice')
         return {'target': label, 'path': str(manager.target),
@@ -140,7 +137,12 @@ class Management:
     def usage(self, name=None, days=7, label=None, refresh=False):
         if name is not None and not valid_name(name):
             raise ValueError('Invalid skill name')
-        agent = harness(self.target(label)[1]) if label is not None else 'codex'
+        if label is None and len(self.config['targets']) > 1:
+            if self.config.get('harnesses'):
+                raise ValueError('Choose a configured target with --target')
+            agent = 'codex'  # Legacy aggregate command without a named scope.
+        else:
+            agent = self.harness(label)
         path = self.config.get('usage_report')
         if agent != 'codex':
             return {'skills': {name or '*': assess_usage(None, name or '*', days, harness=agent)}}
@@ -267,6 +269,11 @@ def main(argv=None):
     parser.add_argument('--version', action='version', version='skillctl ' + skill_feedback.VERSION)
     sub = parser.add_subparsers(dest='command')
     skill_feedback.add_parsers(sub)
+    registry = sub.add_parser('harnesses', help='List built-ins or validate an adapter without executing it')
+    registry.add_argument('--adapter', type=Path)
+    evidence = sub.add_parser('evidence', help='Check an agentctl execution against a named target')
+    evidence.add_argument('--plan', type=Path, required=True)
+    evidence.add_argument('--target', required=True)
     start = sub.add_parser('start', help='Inspect project skills without setup or installation')
     start.add_argument('project', nargs='?', type=Path, default=Path('.'))
     start.add_argument('--source', type=Path, help='Local reference skill collection')
@@ -344,6 +351,9 @@ def main(argv=None):
         command.add_argument('--target', help='Configured target label, not an arbitrary path')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'harnesses':
+            print(json.dumps(skill_harness.registry(args.adapter), indent=2))
+            return 0
         if args.command == 'try':
             return skill_feedback.trial(args)
         if args.command == 'feedback':
@@ -372,7 +382,7 @@ def main(argv=None):
                 config = load_config(args.config)
                 app = Dashboard(config['source'], config['targets'].items(), config['state'],
                                 args.quality_report or config.get('quality_report'),
-                                args.usage_report or config.get('usage_report'))
+                                args.usage_report or config.get('usage_report'), config.get('harnesses'))
                 serve(app, open_browser=args.open, start_in_library=True)
             return 0
         if args.command == 'inspect':
@@ -390,12 +400,14 @@ def main(argv=None):
         app = Management(load_config(args.config))
         if args.command == 'report':
             from skill_overview import performance
-            from skill_dashboard import target_agent
             label, manager = app.manager(args.target)
-            result = performance(manager, target_agent(manager.target),
+            result = performance(manager, app.harness(label),
                                  args.usage_report or app.config.get('usage_report'),
                                  args.quality_report or app.config.get('quality_report'), args.days)
             result['target'] = label
+        elif args.command == 'evidence':
+            result = skill_harness.evidence(read_object(args.plan), app.listing(args.target, catalog=True),
+                                            app.harness(args.target))
         elif args.command == 'locations':
             result = app.locations()
         elif args.command == 'task':

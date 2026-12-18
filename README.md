@@ -16,6 +16,12 @@ Watch an update stop before overwriting a local rule, merge both edits, then res
 
 [See the illustrated example](docs/demo.md) · [Other ways to try](docs/feedback.md) · [Share a first run](https://github.com/anan1999/skillctl/issues/new?template=01-trial.yml) · [Report a bug](https://github.com/anan1999/skillctl/issues/new?template=02-bug.yml) · [Suggest an improvement](https://github.com/anan1999/skillctl/issues/new?template=03-idea.yml)
 
+## Bring your own harness
+
+[Connect another harness](docs/harness-v1.md) · [Run the offline three-project demo](https://github.com/anan1999/agentctl/blob/main/docs/harness-v1.md)
+
+Use `skillctl harnesses` for supported layouts. Explicitly bind a shared skill folder to a tool, pass selected file hashes to agentctl, and compare two harnesses on the same Token Lab fixture. No background service is required.
+
 ## Start with your project
 
 Run one command in a project to see installed copies, repeated names, differences and missing references. No configuration is needed. This view is read-only.

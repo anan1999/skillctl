@@ -12,6 +12,7 @@ import webbrowser
 
 from skillctl import AGENTS, Manager, fingerprint
 from skillctl_content import valid_name
+from skill_harness import harness as target_agent
 from skill_overview import ProjectView, performance
 from skill_quality import assess, parse_json
 from skill_usage import assess as assess_usage
@@ -21,18 +22,9 @@ ROOT = Path(__file__).resolve().parent
 MAX_REPORT_BYTES = 2 * 1024 * 1024
 
 
-def target_agent(path):
-    normalized = str(path).replace('\\', '/').rstrip('/').lower()
-    for agent, endings in [('pi', ('.pi/skills', '.pi/agent/skills')),
-                           ('codex', ('.agents/skills', '.codex/skills')),
-                           ('claude-code', ('.claude/skills',)), ('cursor', ('.cursor/skills',))]:
-        if any(normalized.endswith('/' + ending) for ending in endings):
-            return agent
-    return None
-
-
 class Dashboard:
-    def __init__(self, source, targets, state, quality_report=None, usage_report=None):
+    def __init__(self, source, targets, state, quality_report=None, usage_report=None, harnesses=None):
+        self.harnesses = harnesses or {}
         self.quality_report = Path(quality_report) if quality_report is not None else None
         self.usage_report = Path(usage_report) if usage_report is not None else None
         self.source = Path(source).resolve()
@@ -51,10 +43,14 @@ class Dashboard:
             raise ValueError('Unknown target; use a configured target from the page.')
         return Manager(self.source, self.targets[target]['path'], self.state)
 
+    def agent(self, target):
+        config = self.targets[target]
+        return self.harnesses.get(config['label']) or target_agent(config['path'])
+
     def configuration(self):
         # No filesystem scan: refresh can show the configured scope immediately.
         return {'source': str(self.source), 'demo': self.demo, 'targets': [
-            {'id': target_id, **config, 'agent': target_agent(config['path'])} for target_id, config in self.targets.items()]}
+            {'id': target_id, **config, 'agent': self.agent(target_id)} for target_id, config in self.targets.items()]}
 
     def inventory(self, target=None):
         if target is not None and target not in self.targets:
@@ -93,7 +89,7 @@ class Dashboard:
                 counts = {'installed': installed, 'managed': managed, 'unmanaged': installed - managed,
                           'missing': sum(not row['present'] and row['has_source'] and row['status'] != 'linked' for row in rows),
                           'attention': sum(row['status'] in ('invalid', 'linked', 'nested') for row in rows)}
-                targets.append({'id': target_id, **config, 'agent': target_agent(config['path']), 'skills': rows, 'counts': counts})
+                targets.append({'id': target_id, **config, 'agent': self.agent(target_id), 'skills': rows, 'counts': counts})
             except (ValueError, OSError) as error:
                 targets.append({'id': target_id, **config, 'skills': [], 'error': str(error)})
         return {'source': str(self.source), 'targets': targets}
@@ -106,7 +102,7 @@ class Dashboard:
                   'upstream_files': m.validate(name) if name in m.sources else None,
                   'receipt': m.db()['installed'].get(name)}
         result['comparison'] = m.diff(name, True) if name in m.sources else None
-        result['invocation'] = self.invocation(m, name)
+        result['invocation'] = self.invocation(m, name, target)
         return result
 
     def quality(self, target, name):
@@ -137,7 +133,7 @@ class Dashboard:
             raise ValueError('Expected a valid skill name and days=7 or 30')
         if target not in self.targets:
             raise ValueError('Unknown target')
-        harness = target_agent(self.targets[target]['path'])
+        harness = self.agent(target)
         if harness != 'codex':
             return assess_usage(None, name, days, harness=harness)
         report = None
@@ -155,9 +151,9 @@ class Dashboard:
                         'days': days, 'error': 'Usage snapshot cannot be read; collect it again.'}
         return assess_usage(report, name, days, harness=harness)
 
-    def invocation(self, manager, name):
+    def invocation(self, manager, name, target):
         path = manager.target / name / 'SKILL.md'
-        agent = target_agent(manager.target)
+        agent = self.agent(target)
         present = False
         error = None
         try:
@@ -165,7 +161,7 @@ class Dashboard:
             present = True
         except (ValueError, OSError) as problem:
             error = str(problem)
-        command = AGENTS[agent]['invoke'] + name if agent else None
+        command = AGENTS[agent]['invoke'] + name if agent in AGENTS else None
         prompt = (f'{command}\n' if command else '') + (
             f'請使用 {name}。先讀取以下 SKILL.md：\n{path}\n'
             '先說明適用範圍與必要前置條件，這次只做唯讀檢查，不修改檔案、設備或設定。'
@@ -181,7 +177,7 @@ class Dashboard:
             row['name'] for row in m.scan() if Path(row['path']).parent == m.target})
         roots = [Path(config['path']) for key, config in self.targets.items() if key != target]
         result = m.doctor(roots, names=names)
-        result.update(target=self.targets[target], agent=target_agent(m.target), runtime_verified=False,
+        result.update(target=self.targets[target], agent=self.agent(target), runtime_verified=False,
                       scope='僅檢查已配置的本機位置、檔案、收據與同名副本；未驗證 agent 載入或執行依賴。')
         return result
 
@@ -280,7 +276,7 @@ def make_server(app, port=0):
                     query = parse_qs(path.query)
                     with app.lock:
                         manager = app.manager(query['target'][0])
-                        self.reply(200, performance(manager, target_agent(manager.target),
+                        self.reply(200, performance(manager, app.agent(query['target'][0]),
                                                     app.usage_report, app.quality_report,
                                                     int(query.get('days', ['7'])[0])))
                 elif path.path == '/api/inventory':

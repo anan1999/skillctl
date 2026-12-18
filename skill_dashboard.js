@@ -274,7 +274,7 @@ async function load(preserve=false) {
     if (inventory.inspection) { renderProject(inventory.inspection); return; }
     $('page-eyebrow').textContent=inventory.demo?'示範工作區 · 資料僅暫存':'本機工作區';
     $('source').textContent = inventory.source; $('target').replaceChildren();
-    for(const t of inventory.targets) { const option = node('option',t.label); option.value = t.id; $('target').append(option); }
+    for(const t of inventory.targets) { const option = node('option',t.label+(t.agent?' · '+t.agent:'')); option.value = t.id; $('target').append(option); }
     try {
       const previous = sessionStorage.getItem('skillctl-target-path');
       const remembered = inventory.targets.find(t=>t.path === previous);
