@@ -14,6 +14,8 @@ REPO = Path(__file__).resolve().parent
 
 def add_parser(sub):
     parser = sub.add_parser('init', help='Choose skill locations and preview a new configuration')
+    parser.add_argument('--harness', action='append', default=[], metavar='NAME=ID',
+                        help='Bind a target label to a harness ID instead of inferring it from its path')
     parser.add_argument('--source', type=Path, help='Existing local upstream skill directory')
     parser.add_argument('--project', type=Path, help='Project to inspect (no recursive disk scan)')
     parser.add_argument('--target', action='append', default=[], metavar='NAME=PATH',
@@ -173,6 +175,15 @@ def run(args, config_path, *, home=None, ask=None):
             else:
                 state = default
         config = make_config(source, targets, state, config_path)
+        if getattr(args, 'harness', None):
+            from skill_harness import bindings
+            explicit = {}
+            for item in args.harness:
+                label, sep, value = item.partition('=')
+                if not sep or label in explicit:
+                    raise ValueError('Use one --harness NAME=ID per target')
+                explicit[label] = value
+            config['harnesses'] = bindings(explicit, config['targets'])
         print('\nPreview: ' + str(config_path))
         print(json.dumps(config, ensure_ascii=False, indent=2))
         print('Only the config file will be created. Skills and receipts stay unchanged.')

@@ -18,6 +18,10 @@ uvx --from git+https://github.com/anan1999/skillctl.git skillctl try
 
 [其他試用方式](feedback.md) · [分享試用結果](https://github.com/anan1999/skillctl/issues/new?template=01-trial.yml) · [回報問題](https://github.com/anan1999/skillctl/issues/new?template=02-bug.yml) · [提出建議](https://github.com/anan1999/skillctl/issues/new?template=03-idea.yml)
 
+## 串接其他 Harness
+
+參考[自訂目標與執行證據](harness-v1.md)，可在共用技能目錄明確指定工具，並在管理頁對照同一份測資的兩組結果。
+
 ## 先看自己的專案
 
 第一次使用可以直接在專案目錄執行下方指令。它只讀取專案中的技能，列出同名副本、版本差異與缺少來源的項目。點開副本就能看檔案與行級差異，不會寫入或啟用管理功能。

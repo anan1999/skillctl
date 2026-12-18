@@ -150,8 +150,8 @@ function compareRows(rows, before, after) {
   for(const r of rows) {
     if(r.variant!==before && r.variant!==after) continue;
     validateOutcome(r);
-    const key=JSON.stringify([r.batch_id,r.task,r.model,r.effort,r.benchmark_sha256,r.synthetic,r.plan_id,r.skills]);
-    if(binding && key!==binding) throw Error('模型、思考強度、測試版本、計畫或技能版本不一致。');
+    const key=JSON.stringify([r.batch_id,r.task,r.fixedVariant??r.harness,r.model,r.effort,r.benchmark_sha256,r.synthetic,r.plan_id,r.skills]);
+    if(binding && key!==binding) throw Error('Harness、模型、思考強度、測試版本、計畫或技能版本不一致。');
     binding=key;
     if(ids.has(r.run_id)) throw Error('執行識別碼重複。');
     ids.add(r.run_id);
@@ -180,6 +180,7 @@ function labGroups(rows) {
   const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
   for(const r of rows) {
     if(r?.schema!=='codex-token-lab.result.v1'||!hex(r.batch_id,32)||!hex(r.benchmark_sha256,64)||
+       (r.harness!==undefined && (typeof r.harness!=='string'||!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(r.harness)))||
        ![r.model,r.effort,r.task,r.variant,r.run_id].every(identifier)||typeof r.synthetic!=='boolean'||
        !(r.plan_id===null||hex(r.plan_id,32))||!Array.isArray(r.skills)||(r.skills.length&&!r.plan_id)||
        r.skills.some(s=>!identifier(s?.name)||!hex(s.sha256,64))||new Set(r.skills.map(s=>s.name)).size!==r.skills.length||
@@ -188,10 +189,19 @@ function labGroups(rows) {
     if(!groups.has(k)) groups.set(k,[]);
     const {schema,batch_id,task,model,effort,variant,repeat,synthetic,benchmark_sha256,
            run_id,plan_id,skills,correct,exit_code,usage}=r;
-    groups.get(k).push({schema,batch_id,task,model,effort,variant,repeat,synthetic,benchmark_sha256,
+    groups.get(k).push({schema,batch_id,task,harness:r.harness,model,effort,variant,repeat,synthetic,benchmark_sha256,
                         run_id,plan_id,skills,correct,exit_code,usage});
   }
-  return [...groups.values()];
+  // A paired harness batch has one independent comparison per fixed fixture variant.
+  return [...groups.values()].flatMap(batch=>{
+    if(!batch.every(r=>r.harness)||new Set(batch.map(r=>r.harness)).size<2) return [batch];
+    const fixed=new Map();
+    for(const row of batch) {
+      if(!fixed.has(row.variant)) fixed.set(row.variant,[]);
+      fixed.get(row.variant).push({...row,fixedVariant:row.variant,variant:row.harness});
+    }
+    return [...fixed.values()];
+  });
 }
 function validateOutcome(r) {
   const value=r.usage?.input_tokens;
@@ -217,7 +227,7 @@ function showComparison() {
       node('span',measured+' / '+items.length+' 組可計量 · '+regressed+' 組正確性退步'));
     if(delta>0||regressed) summary.classList.add('regression');
     const source=example?'公開實測 · 非本機使用量':sample.synthetic?'合成示範 · 不代表實際用量':'匯入紀錄 · 依檔案自述';
-    panel.append(node('p',source+' ｜ '+sample.model+' · '+sample.effort,'provenance'),summary);
+    panel.append(node('p',source+' ｜ '+(sample.fixedVariant?'Harness · '+sample.fixedVariant+' · ':sample.harness?sample.harness+' · ':'')+sample.model+' · '+sample.effort,'provenance'),summary);
     if(measured) {
       for(const [label,value] of [[a,base],[b,candidate]]) {
         const bar=node('div',undefined,'bar-line'),gauge=node('meter');
@@ -237,6 +247,7 @@ function showComparison() {
       const summary={
         schema:'skillctl.comparison.v1', source:example?'published-example':'local-file',
         synthetic:sample.synthetic, batch_id:sample.batch_id, task:sample.task,
+        harness:sample.fixedVariant?undefined:sample.harness, harness_variant:sample.fixedVariant,
         model:sample.model, effort:sample.effort, benchmark_sha256:sample.benchmark_sha256,
         baseline:a,candidate:b,comparable_pairs:measured,regressions:regressed,
         input_change_percent:base?Number((delta/base*100).toFixed(2)):null,
@@ -273,7 +284,7 @@ function loadRows(rows,isExample) {
   groups=labGroups(rows);
   example=isExample;
   $('lab-status').textContent=(example?'公開案例 · skillctl 更新審查':'本機檔案')+' · '+rows.length+' 筆紀錄';
-  $('batch').replaceChildren(...groups.map(([r],i)=>new Option(r.task+' · '+r.batch_id.slice(0,10),String(i))));
+  $('batch').replaceChildren(...groups.map(([r],i)=>new Option(r.task+' · '+(r.fixedVariant?'Harness / '+r.fixedVariant+' · ':'')+r.batch_id.slice(0,10),String(i))));
   $('lab-selects').hidden=$('forget-lab').hidden=false;
   chooseVariants();
 }
