@@ -95,11 +95,18 @@ def daily_summary(path, app=None, target=None):
         available = {s['name'] for s in catalog['skills']}
     groups = {}
     for turn in doc['turns']:
-        group = groups.setdefault(turn['project'], dict(turns=0, recommended={}))
+        group = groups.setdefault(turn['project'], dict(turns=0, recommended={}, observed_reads={}, read_evidence_turns=0))
         group['turns'] += 1
+        reads = turn.get('desktop', {}).get('reads')
+        if reads is not None:
+            group['read_evidence_turns'] += 1
+            for name in reads:
+                count = group['observed_reads'].setdefault(name, dict(
+                    turns=0, in_current_catalog=name in available if available is not None else None))
+                count['turns'] += 1
         for name in turn['recommended']:
             count = group['recommended'].setdefault(name, dict(
                 turns=0, in_current_catalog=name in available if available is not None else None))
             count['turns'] += 1
     return dict(schema='skillctl.daily.v1', projects=groups, target_checked=available is not None,
-                scope='Recommendations and current catalog membership only. No evidence of loading or quality.')
+                scope='Read evidence is a lower bound from successful file reads. Neither hints nor reads establish task success.')

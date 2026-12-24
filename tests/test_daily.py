@@ -43,3 +43,37 @@ class TestDaily(unittest.TestCase):
             app.harness.return_value = "pi"
             with self.assertRaises(ValueError):
                 daily_summary(path, app, "Test")
+
+    def desktop_doc(self):
+        sample = dict(status="verified", events=2, reads=["real-read"],
+                      usage=dict(input_tokens=100, cached_input_tokens=80, output_tokens=7,
+                                 reasoning_output_tokens=4, total_tokens=107))
+        return dict(self.doc, schema="agentctl.daily.v2", turns=[dict(self.row, desktop=sample)])
+
+    def test_desktop_validation(self):
+        doc = self.desktop_doc()
+        validate(doc)
+        row = doc["turns"][0]
+        for bad in [dict(reads=["../secret"]), dict(prompt="private"), dict(status="pending"),
+                    dict(events=False), dict(events=0), dict(usage=None)]:
+            with self.assertRaises(ValueError):
+                validate(dict(doc, turns=[dict(row, desktop=dict(row["desktop"], **bad))]))
+        for bad in [dict(total_tokens=187), dict(cached_input_tokens=101),
+                    dict(output_tokens=False), dict(reasoning_output_tokens=8)]:
+            sample = dict(row["desktop"], usage=dict(row["desktop"]["usage"], **bad))
+            with self.assertRaises(ValueError):
+                validate(dict(doc, turns=[dict(row, desktop=sample)]))
+        with self.assertRaises(ValueError):
+            validate(dict(doc, turns=[dict(row, input_tokens=100, output_tokens=7)]))
+        with self.assertRaises(ValueError):
+            validate(dict(doc, schema="agentctl.daily.v1"))
+
+    def test_desktop_reads_are_not_recommendations(self):
+        from skill_harness import daily_summary
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp)/"daily.json"
+            report.write_text(json.dumps(self.desktop_doc()))
+            row = daily_summary(report)["projects"]["demo/one"]
+            self.assertEqual(list(row["observed_reads"]), ["real-read"])
+            self.assertEqual(list(row["recommended"]), ["safe-change"])
+            self.assertEqual(row["read_evidence_turns"], 1)
