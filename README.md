@@ -1,5 +1,7 @@
 # skillctl
 
+[Daily Codex workflow](docs/daily.md) · Check suggested skills against your current Codex catalog without starting a model.
+
 [Check a protected dispatch](docs/budget.md) with `skillctl budget --receipt dispatch.json`. Inspect a stop reason or check that the selected harness matches a named target.
 
 skillctl helps teams inspect, install, and update `SKILL.md` files across Claude Code, Codex, Cursor, and Pi. Preview an upstream update, review it alongside local rules, and choose how to resolve conflicts before applying it. Use a portable lockfile to pin the skills a project depends on.
