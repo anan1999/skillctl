@@ -269,6 +269,9 @@ def main(argv=None):
     parser.add_argument('--version', action='version', version='skillctl ' + skill_feedback.VERSION)
     sub = parser.add_subparsers(dest='command')
     skill_feedback.add_parsers(sub)
+    daily = sub.add_parser('daily', allow_abbrev=False, help='Inspect Codex daily skill suggestions')
+    daily.add_argument('--report', type=Path, required=True)
+    daily.add_argument('--target', help='Compare with a current Codex skill catalog')
     budget = sub.add_parser('budget', allow_abbrev=False, help='Inspect a protected agentctl dispatch receipt')
     budget.add_argument('--receipt', type=Path, required=True)
     budget.add_argument('--target', help='Also verify a configured harness binding')
@@ -358,6 +361,10 @@ def main(argv=None):
                 or (args.command == 'compare' and args.compare_action != 'prepare')):
             from budget_report import require_unprotected
             require_unprotected()
+        if args.command == 'daily':
+            manager = Management(load_config(args.config)) if args.target is not None else None
+            print(json.dumps(skill_harness.daily_summary(args.report, manager, args.target), indent=2))
+            return 0
         if args.command == 'budget':
             expected = None
             if args.target is not None:

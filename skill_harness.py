@@ -82,3 +82,24 @@ def check_dispatch(path, expected=None):
                 input_tokens=row['input_tokens'], output_tokens=row['output_tokens'],
                 binding_checked=expected is not None,
                 scope='Route evidence only. No proof of payment source, skill loading or answer quality.')
+
+
+def daily_summary(path, app=None, target=None):
+    from daily_report import load_report
+    doc = load_report(path)
+    available = None
+    if target is not None:
+        if app.harness(target) != 'codex':
+            raise ValueError('Select a Codex-bound target')
+        catalog = app.listing(target, catalog=True)
+        available = {s['name'] for s in catalog['skills']}
+    groups = {}
+    for turn in doc['turns']:
+        group = groups.setdefault(turn['project'], dict(turns=0, recommended={}))
+        group['turns'] += 1
+        for name in turn['recommended']:
+            count = group['recommended'].setdefault(name, dict(
+                turns=0, in_current_catalog=name in available if available is not None else None))
+            count['turns'] += 1
+    return dict(schema='skillctl.daily.v1', projects=groups, target_checked=available is not None,
+                scope='Recommendations and current catalog membership only. No evidence of loading or quality.')

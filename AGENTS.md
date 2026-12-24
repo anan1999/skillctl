@@ -47,3 +47,10 @@ Passing text checks does not grant install/publish permission.
 - Publish only when requested, using a normal non-force push. Verify the remote
   commit after pushing. No board, camera, harness installation or Ping sync is
   implied by publishing this repository.
+
+## Codex project workflow
+
+This is skillctl. Use skillctl-manager for relevant skill management if available.
+For changes to installation or merging, test on disposable targets. Keep existing local edits.
+Optional daily hooks suggest skills. Recommendations are not proof of a read.
+Keep daily reports outside Git. See [daily setup](docs/daily.md).
