@@ -11,3 +11,9 @@ skillctl daily --report daily.json --target Team
 The first check requires no skillctl setup. The optional target must be configured for Codex. It compares suggested names with the current catalog. A missing catalog entry can mean the skill is absent or excluded. Without a target, membership is unknown. Suggestions do not prove that Codex read or followed a skill. A stopped task has no implied quality verdict.
 
 The reader validates the report and rejects duplicate IDs, invalid lifecycle data and unexpected fields. It never launches an adapter or saves a transcript. Keep reports outside Git. Use [Token Lab](https://github.com/anan1999/codex-token-lab/blob/main/DAILY.md) to see interruptions and token coverage.
+
+## Desktop evidence
+
+The reader accepts original v1 reports and the opt-in v2 Desktop extension. Each project separates `recommended` from `observed_reads`. The latter counts at most one observation per skill per turn, from a successful direct file read with a matching skill header. Partial reads can count. Composite commands, different front matter, loading by an internal client, or truncated output may leave no evidence. `read_evidence_turns` counts turns with an available read check, including empty results. No observation establishes task quality.
+
+A turn imported with `anan-agentctl daily sync` can have reads without any hook recommendations. Membership refers to the current catalog, even for old turns. Private prompts, output, paths and additional fields are rejected by the report schema.

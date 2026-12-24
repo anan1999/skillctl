@@ -9,7 +9,7 @@ import webbrowser
 import demo
 from skillctl import Manager, fingerprint
 
-VERSION = '0.7.0'
+VERSION = '0.8.0'
 ISSUES = 'https://github.com/anan1999/skillctl/issues/new?template='
 FORMS = {'trial': '01-trial.yml', 'bug': '02-bug.yml', 'idea': '03-idea.yml'}
 
