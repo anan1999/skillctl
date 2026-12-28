@@ -77,3 +77,34 @@ class TestDaily(unittest.TestCase):
             self.assertEqual(list(row["observed_reads"]), ["real-read"])
             self.assertEqual(list(row["recommended"]), ["safe-change"])
             self.assertEqual(row["read_evidence_turns"], 1)
+
+    def recovery(self):
+        doc = self.desktop_doc()
+        name = "project-" + "c"*24
+        doc.update(schema="agentctl.daily.v3", projects=[name])
+        row = doc["turns"][0]
+        row.update(project=name, via="recovered", recommended=[], model=None, level="unknown")
+        row["desktop"]["reads"] = []
+        return doc
+
+    def test_anonymous_and_recovered_contract(self):
+        doc = validate(self.recovery())
+        with self.assertRaises(ValueError):
+            validate(dict(doc, schema="agentctl.daily.v2"))
+        row = doc["turns"][0]
+        for change in [dict(project="project-secret"), dict(project="project-"+"x"*24),
+                       dict(recommended=["private-skill"]), dict(model="gpt-6"),
+                       dict(desktop=dict(row["desktop"], reads=["secret"]))]:
+            with self.assertRaises(ValueError):
+                validate(dict(doc, turns=[dict(row, **change)]))
+
+    def test_anonymous_recovery_does_not_infer_skill_reads(self):
+        from skill_harness import daily_summary
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp)/"report.json"
+            report.write_text(json.dumps(self.recovery()))
+            group, = daily_summary(report)["projects"].values()
+            self.assertTrue(group["anonymous"])
+            self.assertEqual(group["recovered"], 1)
+            self.assertEqual(group["read_evidence_turns"], 0)
+            self.assertFalse(group["recommended"])

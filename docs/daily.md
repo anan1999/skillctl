@@ -17,3 +17,9 @@ The reader validates the report and rejects duplicate IDs, invalid lifecycle dat
 The reader accepts original v1 reports and the opt-in v2 Desktop extension. Each project separates `recommended` from `observed_reads`. The latter counts at most one observation per skill per turn, from a successful direct file read with a matching skill header. Partial reads can count. Composite commands, different front matter, loading by an internal client, or truncated output may leave no evidence. `read_evidence_turns` counts turns with an available read check, including empty results. No observation establishes task quality.
 
 A turn imported with `anan-agentctl daily sync` can have reads without any hook recommendations. Membership refers to the current catalog, even for old turns. Private prompts, output, paths and additional fields are rejected by the report schema.
+
+## Local Git and recovered usage
+
+The v3 reader also accepts local aliases such as `project-0123456789abcdef01234567`. In [agentctl](https://github.com/anan1999/agentctl/blob/main/docs/daily.md), local Git discovery is opt-in. New unnamed checkouts have a per-installation pseudonym and only the generic safe-change suggestion. Their skill file names are withheld. The read counter excludes them.
+
+A recovered turn comes from the Desktop journal after a missed submission. It has no inferred recommendations. The report lists recovered turns separately. A project alias is linkable across reports. Keep exports local.

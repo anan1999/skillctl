@@ -95,10 +95,14 @@ def daily_summary(path, app=None, target=None):
         available = {s['name'] for s in catalog['skills']}
     groups = {}
     for turn in doc['turns']:
-        group = groups.setdefault(turn['project'], dict(turns=0, recommended={}, observed_reads={}, read_evidence_turns=0))
+        group = groups.setdefault(turn['project'], dict(
+            turns=0, recommended={}, observed_reads={}, read_evidence_turns=0, recovered=0,
+            anonymous="/" not in turn['project']))
         group['turns'] += 1
         reads = turn.get('desktop', {}).get('reads')
-        if reads is not None:
+        if turn['via'] == 'recovered':
+            group['recovered'] += 1
+        if reads is not None and not group['anonymous']:
             group['read_evidence_turns'] += 1
             for name in reads:
                 count = group['observed_reads'].setdefault(name, dict(
