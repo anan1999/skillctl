@@ -272,6 +272,9 @@ def main(argv=None):
     skill_feedback.add_parsers(sub)
     daily = sub.add_parser('daily', allow_abbrev=False, help='Inspect Codex daily skill suggestions')
     pairs = sub.add_parser('pairs', allow_abbrev=False, help='Check paired skill evidence offline')
+    gate = sub.add_parser('context-gate', allow_abbrev=False, help='Audit a trusted context study offline')
+    gate.add_argument('--report', type=Path, required=True)
+    pairs.add_argument('--history', type=Path, action='append', default=[], help='Prior batch for a suggestion')
     pairs.add_argument('--suggest-for', metavar='OWNER/REPO', help='Preview tested choices for a task on stdin')
     pairs.add_argument('--report', type=Path, required=True)
     pairs.add_argument('--skills', type=Path, help='Compare tested versions with a local skills root')
@@ -366,7 +369,14 @@ def main(argv=None):
                 or (args.command == 'compare' and args.compare_action != 'prepare')):
             from budget_report import require_unprotected
             require_unprotected()
+        if args.command == 'context-gate':
+            from context_gate import read_study
+            decision = read_study(args.report)
+            print(json.dumps(decision, indent=2))
+            return 0 if decision['all_pass'] else 1
         if args.command == 'pairs':
+            if args.history and (not args.suggest_for or len(args.history) > 31):
+                raise ValueError('Use up to 31 prior batches with --suggest-for')
             from skill_pairs import load, results
             from skill_choice import guide_hashes
             summary = results(load(args.report))
@@ -380,7 +390,10 @@ def main(argv=None):
                 names = {g['skill'] for g in summary['groups'] if g['project'] == args.suggest_for}
                 if not names:
                     raise ValueError('No evidence for that project')
-                choice = choose(args.suggest_for, task.decode(), sorted(names), [summary],
+                batches = [summary] + [results(load(path)) for path in args.history]
+                if len({b['batch'] for b in batches}) != len(batches):
+                    raise ValueError('Duplicate batch')
+                choice = choose(args.suggest_for, task.decode(), sorted(names), batches,
                                 args.skills.resolve(strict=True), int(time.time()*1000))
                 print(json.dumps(choice, indent=2))
                 return 0
