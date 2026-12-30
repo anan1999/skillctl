@@ -44,6 +44,38 @@ class TestDaily(unittest.TestCase):
             with self.assertRaises(ValueError):
                 daily_summary(path, app, "Test")
 
+    def test_v4_evidence_requires_a_consistent_lifecycle(self):
+        doc = self.desktop_doc()
+        row = doc["turns"][0]
+        row["desktop"]["status"] = "partial"
+        row["state"] = "interrupted"
+        with self.assertRaises(ValueError):
+            validate(dict(doc, schema="agentctl.daily.v3"))
+        doc["schema"] = "agentctl.daily.v4"
+        validate(doc)
+        row["state"] = "stopped"
+        with self.assertRaises(ValueError):
+            validate(doc)
+        row["desktop"]["status"] = "reconciled"
+        validate(doc)
+        row["desktop"]["usage"] = None
+        with self.assertRaises(ValueError):
+            validate(doc)
+
+    def test_weekly_matches_exclude_interrupted_turns(self):
+        from skill_harness import daily_summary
+        doc = self.desktop_doc()
+        doc["schema"] = "agentctl.daily.v4"
+        row = doc["turns"][0]
+        row["desktop"].update(status="reconciled", reads=["safe-change"])
+        doc["turns"].append(dict(row, id="d"*64, state="interrupted",
+                                 desktop=dict(row["desktop"], status="partial")))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"report.json"
+            path.write_text(json.dumps(doc))
+            g = daily_summary(path)["weeks_utc"]["1970-W01"]["demo/one"]
+            self.assertEqual((g["suggested"], g["matched"], g["partial"], g["reconciled"]), (1, 1, 1, 1))
+
     def desktop_doc(self):
         sample = dict(status="verified", events=2, reads=["real-read"],
                       usage=dict(input_tokens=100, cached_input_tokens=80, output_tokens=7,

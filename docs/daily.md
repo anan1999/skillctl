@@ -12,6 +12,12 @@ The first check requires no skillctl setup. The optional target must be configur
 
 The reader validates the report and rejects duplicate IDs, invalid lifecycle data and unexpected fields. It never launches an adapter or saves a transcript. Keep reports outside Git. Use [Token Lab](https://github.com/anan1999/codex-token-lab/blob/main/DAILY.md) to see interruptions and token coverage.
 
+## Weekly skill evidence
+
+Version 0.10 reads agentctl daily v1 through v4. In `weeks_utc`, the ISO week and project identify the group. `observable` counts completed named turns with available read evidence. Within those turns, `suggested` counts turns with a suggestion, `read` counts turns with an observed read, and `matched` counts turns with at least one suggested skill read. A zero denominator cannot establish a match rate. Anonymous turns do not contribute to these counters.
+
+`partial` counts interruptions with observed usage. `reconciled` counts completed corrections. Neither establishes task quality or token savings. For the full private journal week, use `anan-agentctl daily weekly`. This reader groups only the supplied daily export.
+
 ## Desktop evidence
 
 The reader accepts original v1 reports and the opt-in v2 Desktop extension. Each project separates `recommended` from `observed_reads`. The latter counts at most one observation per skill per turn, from a successful direct file read with a matching skill header. Partial reads can count. Composite commands, different front matter, loading by an internal client, or truncated output may leave no evidence. `read_evidence_turns` counts turns with an available read check, including empty results. No observation establishes task quality.

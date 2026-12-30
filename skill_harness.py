@@ -85,6 +85,7 @@ def check_dispatch(path, expected=None):
 
 
 def daily_summary(path, app=None, target=None):
+    from datetime import datetime, timezone
     from daily_report import load_report
     doc = load_report(path)
     available = None
@@ -93,13 +94,29 @@ def daily_summary(path, app=None, target=None):
             raise ValueError('Select a Codex-bound target')
         catalog = app.listing(target, catalog=True)
         available = {s['name'] for s in catalog['skills']}
-    groups = {}
+    groups, weeks = {}, {}
     for turn in doc['turns']:
         group = groups.setdefault(turn['project'], dict(
             turns=0, recommended={}, observed_reads={}, read_evidence_turns=0, recovered=0,
             anonymous="/" not in turn['project']))
         group['turns'] += 1
         reads = turn.get('desktop', {}).get('reads')
+        seconds = turn['started_ms'] // 1000
+        if seconds > 253402300799:
+            raise ValueError('Timestamp outside calendar range')
+        year, week, _ = datetime.fromtimestamp(seconds, timezone.utc).isocalendar()
+        bucket = weeks.setdefault(f'{year}-W{week:02d}', {}).setdefault(turn['project'], dict(
+            turns=0, interrupted=0, partial=0, reconciled=0, observable=0, suggested=0, matched=0, read=0))
+        bucket['turns'] += 1
+        bucket['interrupted'] += turn['state'] == 'interrupted'
+        status = turn.get('desktop', {}).get('status')
+        if status in ('partial', 'reconciled'):
+            bucket[status] += 1
+        if turn['state'] == 'stopped' and reads is not None and not group['anonymous']:
+            bucket['observable'] += 1
+            bucket['read'] += bool(reads)
+            bucket['suggested'] += bool(turn['recommended'])
+            bucket['matched'] += bool(set(reads).intersection(turn['recommended']))
         if turn['via'] == 'recovered':
             group['recovered'] += 1
         if reads is not None and not group['anonymous']:
@@ -112,5 +129,5 @@ def daily_summary(path, app=None, target=None):
             count = group['recommended'].setdefault(name, dict(
                 turns=0, in_current_catalog=name in available if available is not None else None))
             count['turns'] += 1
-    return dict(schema='skillctl.daily.v1', projects=groups, target_checked=available is not None,
+    return dict(schema='skillctl.daily.v1', weeks_utc=weeks, projects=groups, target_checked=available is not None,
                 scope='Read evidence is a lower bound from successful file reads. Neither hints nor reads establish task success.')

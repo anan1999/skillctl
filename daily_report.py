@@ -31,10 +31,11 @@ def number(n):
     return type(n) is int and 0 <= n < 2**63
 
 
-def desktop_sample(sample, row):
+def desktop_sample(sample, row, v4):
     require(isinstance(sample, dict) and set(sample) == {"status", "events", "reads", "usage"})
     status = sample["status"]
-    require(status in ("verified", "pending", "missing", "interrupted", "inconsistent"))
+    require(status in ("verified", "pending", "missing", "interrupted", "inconsistent")
+            or (v4 and status in ("partial", "reconciled")))
     require(row["via"] in ("hook", "desktop", "recovered") and row["input_tokens"] is None and row["output_tokens"] is None)
     if status == "inconsistent":
         require(sample["events"] is None and sample["reads"] is None)
@@ -45,10 +46,10 @@ def desktop_sample(sample, row):
                 and all(matches("[a-z0-9][a-z0-9_-]{0,63}", n) for n in reads)
                 and len(reads) == len(set(reads)))
     u = sample["usage"]
-    if status != "verified":
+    if status not in ("verified", "partial", "reconciled"):
         require(u is None)
         return
-    require(row["state"] == "stopped" and sample["events"] > 0)
+    require(row["state"] == ("interrupted" if status == "partial" else "stopped") and sample["events"] > 0)
     require(isinstance(u, dict) and set(u) == {"input_tokens", "cached_input_tokens", "output_tokens",
                                               "reasoning_output_tokens", "total_tokens"})
     require(all(number(n) for n in u.values()))
@@ -59,8 +60,9 @@ def desktop_sample(sample, row):
 def validate(doc):
     project = r"[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9._-]{0,99}"
     require(isinstance(doc, dict) and set(doc) == {"schema", "harness", "projects", "turns"})
-    require(doc["schema"] in ("agentctl.daily.v1", "agentctl.daily.v2", "agentctl.daily.v3") and doc["harness"] == "codex")
-    v3 = doc["schema"] == "agentctl.daily.v3"
+    require(doc["schema"] in ("agentctl.daily.v1", "agentctl.daily.v2", "agentctl.daily.v3", "agentctl.daily.v4") and doc["harness"] == "codex")
+    v4 = doc["schema"] == "agentctl.daily.v4"
+    v3 = v4 or doc["schema"] == "agentctl.daily.v3"
     if v3:
         project = "(?:" + project + "|project-[0-9a-f]{24})"
     projects, rows = doc["projects"], doc["turns"]
@@ -87,7 +89,7 @@ def validate(doc):
         counts = (row["input_tokens"], row["output_tokens"])
         require(counts == (None, None) or (row["state"] == "stopped" and all(number(n) and n > 0 for n in counts)))
         if extended:
-            desktop_sample(row["desktop"], row)
+            desktop_sample(row["desktop"], row, v4)
         if "/" not in row["project"]:
             require(skills in ([], ["safe-change"]))
             if extended:
