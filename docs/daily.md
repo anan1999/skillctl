@@ -51,3 +51,13 @@ printf '%s' 'Diagnose a failed test log' | skillctl pairs --report /private/resu
 The command returns one selected guide at most, candidate reasons, and an optional excerpt helper. The local directory is read only. Use UTF-8 input up to 32 KiB. The first 8,192 characters are considered. Guides must match the tested version, allowing Windows and Unix line endings. A recent complete comparison needs at least two pairs, no lost checks, and either a quality gain or fewer tokens with all checks passing. A missing skill, drift, an unrelated task or insufficient evidence means no promotion. The comparison expires after 90 days.
 
 The preview considers the three supported names in the supplied report. The agentctl hook also restricts suggestions to registered hints and checks recent imports. The helper is a suggestion for the original log experiment only. Nothing is installed or executed. A recommendation does not establish skill use or success.
+
+## Phase 2 · Audit a context study
+
+```sh
+skillctl context-gate --report /private/study/results.json
+```
+
+Audit a trusted [six-case study](https://github.com/anan1999/codex-token-lab/blob/main/cases/context/README.md) offline. Exit 0 requires every case to pass. A valid report with any blocked case returns JSON and exit 1. Inspect each verdict, lost field numbers, cached input, uncached input and output. The original comparison has one blocked case. A report fingerprint binds the public plan, not the truth of local counters.
+
+For Skill selection add one `--history PRIOR_REPORT` per earlier batch to `pairs --suggest-for` (up to 31). Duplicate batch IDs are rejected. Only comparable history contributes. A prior loss or incomplete comparison on the same guide, runner, model and effort prevents promotion. Ordinary project hints stay independent of measured skill ranking.
