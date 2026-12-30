@@ -160,3 +160,4 @@ python -B -m unittest discover -s tests -v
 
 Use `skillctl feedback bug` to preview a link and an optional environment summary. [How to give feedback](docs/feedback.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
+[Preview skill suggestions against local guide versions](docs/daily.md).

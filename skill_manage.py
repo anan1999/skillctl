@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 import time
 import uuid
 
@@ -271,6 +272,7 @@ def main(argv=None):
     skill_feedback.add_parsers(sub)
     daily = sub.add_parser('daily', allow_abbrev=False, help='Inspect Codex daily skill suggestions')
     pairs = sub.add_parser('pairs', allow_abbrev=False, help='Check paired skill evidence offline')
+    pairs.add_argument('--suggest-for', metavar='OWNER/REPO', help='Preview tested choices for a task on stdin')
     pairs.add_argument('--report', type=Path, required=True)
     pairs.add_argument('--skills', type=Path, help='Compare tested versions with a local skills root')
     daily.add_argument('--report', type=Path, required=True)
@@ -366,18 +368,29 @@ def main(argv=None):
             require_unprotected()
         if args.command == 'pairs':
             from skill_pairs import load, results
+            from skill_choice import guide_hashes
             summary = results(load(args.report))
+            if args.suggest_for is not None:
+                from skill_choice import choose
+                if args.skills is None:
+                    raise ValueError('--suggest-for requires --skills')
+                task = sys.stdin.buffer.read(32769)
+                if len(task) > 32768:
+                    raise ValueError('Task exceeds 32 KiB')
+                names = {g['skill'] for g in summary['groups'] if g['project'] == args.suggest_for}
+                if not names:
+                    raise ValueError('No evidence for that project')
+                choice = choose(args.suggest_for, task.decode(), sorted(names), [summary],
+                                args.skills.resolve(strict=True), int(time.time()*1000))
+                print(json.dumps(choice, indent=2))
+                return 0
             for group in summary['groups']:
                 group['local_version'] = 'not_checked'
                 if args.skills is None:
                     continue
                 root = args.skills.resolve(strict=True)
-                path = root / group['skill'] / 'SKILL.md'
-                state = 'unavailable'
-                if (not path.parent.is_symlink() and not path.is_symlink() and path.is_file()
-                        and path.resolve().is_relative_to(root) and path.stat().st_size <= 1048576):
-                    content = path.read_text(encoding='utf-8').encode()
-                    state = 'matched' if hashlib.sha256(content).hexdigest() == group['skill_hash'] else 'changed'
+                hashes = guide_hashes(root, group['skill'], 'SKILL.md')
+                state = ('matched' if group['skill_hash'] in hashes else 'changed') if hashes else 'unavailable'
                 group['local_version'] = state
             print(json.dumps(summary, indent=2))
             return 0
