@@ -270,6 +270,9 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='command')
     skill_feedback.add_parsers(sub)
     daily = sub.add_parser('daily', allow_abbrev=False, help='Inspect Codex daily skill suggestions')
+    pairs = sub.add_parser('pairs', allow_abbrev=False, help='Check paired skill evidence offline')
+    pairs.add_argument('--report', type=Path, required=True)
+    pairs.add_argument('--skills', type=Path, help='Compare tested versions with a local skills root')
     daily.add_argument('--report', type=Path, required=True)
     daily.add_argument('--target', help='Compare with a current Codex skill catalog')
     budget = sub.add_parser('budget', allow_abbrev=False, help='Inspect a protected agentctl dispatch receipt')
@@ -361,6 +364,23 @@ def main(argv=None):
                 or (args.command == 'compare' and args.compare_action != 'prepare')):
             from budget_report import require_unprotected
             require_unprotected()
+        if args.command == 'pairs':
+            from skill_pairs import load, results
+            summary = results(load(args.report))
+            for group in summary['groups']:
+                group['local_version'] = 'not_checked'
+                if args.skills is None:
+                    continue
+                root = args.skills.resolve(strict=True)
+                path = root / group['skill'] / 'SKILL.md'
+                state = 'unavailable'
+                if (not path.parent.is_symlink() and not path.is_symlink() and path.is_file()
+                        and path.resolve().is_relative_to(root) and path.stat().st_size <= 1048576):
+                    content = path.read_text(encoding='utf-8').encode()
+                    state = 'matched' if hashlib.sha256(content).hexdigest() == group['skill_hash'] else 'changed'
+                group['local_version'] = state
+            print(json.dumps(summary, indent=2))
+            return 0
         if args.command == 'daily':
             manager = Management(load_config(args.config)) if args.target is not None else None
             print(json.dumps(skill_harness.daily_summary(args.report, manager, args.target), indent=2))

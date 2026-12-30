@@ -12,6 +12,16 @@ The first check requires no skillctl setup. The optional target must be configur
 
 The reader validates the report and rejects duplicate IDs, invalid lifecycle data and unexpected fields. It never launches an adapter or saves a transcript. Keep reports outside Git. Use [Token Lab](https://github.com/anan1999/codex-token-lab/blob/main/DAILY.md) to see interruptions and token coverage.
 
+## Paired checks
+
+```sh
+skillctl pairs --report /private/run/results.json --skills ./skills
+```
+
+Read a trusted local [Token Lab comparison](https://github.com/anan1999/codex-token-lab/blob/main/cases/skill-pairs/README.md). No configured target, installation or model call is required. The optional skills root compares each tested SKILL.md with the corresponding local file after newline normalization. `matched` confirms text identity alone. Changed, missing or unchecked versions cannot inherit a result. This check does not verify helper scripts.
+
+Each group includes per-case scores, lost checks, missing tasks, and signed token deltas. Shared controls are counted once per batch. Use `anan-agentctl daily import-pairs /private/run/results.json` for the private UTC weekly view. The reader validates shape and bindings but cannot authenticate a locally supplied file.
+
 ## Weekly skill evidence
 
 Version 0.10 reads agentctl daily v1 through v4. In `weeks_utc`, the ISO week and project identify the group. `observable` counts completed named turns with available read evidence. Within those turns, `suggested` counts turns with a suggestion, `read` counts turns with an observed read, and `matched` counts turns with at least one suggested skill read. A zero denominator cannot establish a match rate. Anonymous turns do not contribute to these counters.

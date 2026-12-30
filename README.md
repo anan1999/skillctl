@@ -1,5 +1,7 @@
 # skillctl
 
+[Paired skill checks](docs/daily.md#paired-checks) · Compare scores, token changes and the tested version with your local SKILL.md.
+
 [Daily Codex workflow](docs/daily.md) · Check suggested skills against your current Codex catalog without starting a model.
 
 [Check a protected dispatch](docs/budget.md) with `skillctl budget --receipt dispatch.json`. Inspect a stop reason or check that the selected harness matches a named target.
