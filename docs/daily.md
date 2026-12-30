@@ -39,3 +39,15 @@ A turn imported with `anan-agentctl daily sync` can have reads without any hook 
 The v3 reader also accepts local aliases such as `project-0123456789abcdef01234567`. In [agentctl](https://github.com/anan1999/agentctl/blob/main/docs/daily.md), local Git discovery is opt-in. New unnamed checkouts have a per-installation pseudonym and only the generic safe-change suggestion. Their skill file names are withheld. The read counter excludes them.
 
 A recovered turn comes from the Desktop journal after a missed submission. It has no inferred recommendations. The report lists recovered turns separately. A project alias is linkable across reports. Keep exports local.
+
+## Phase 1.9 · Preview a recommendation
+
+Pipe a short task on stdin to check one project against a trusted pair report and your installed guides.
+
+```sh
+printf '%s' 'Diagnose a failed test log' | skillctl pairs --report /private/results.json --skills ~/.codex/skills --suggest-for anan1999/codex-token-lab
+```
+
+The command returns one selected guide at most, candidate reasons, and an optional excerpt helper. The local directory is read only. Use UTF-8 input up to 32 KiB. The first 8,192 characters are considered. Guides must match the tested version, allowing Windows and Unix line endings. A recent complete comparison needs at least two pairs, no lost checks, and either a quality gain or fewer tokens with all checks passing. A missing skill, drift, an unrelated task or insufficient evidence means no promotion. The comparison expires after 90 days.
+
+The preview considers the three supported names in the supplied report. The agentctl hook also restricts suggestions to registered hints and checks recent imports. The helper is a suggestion for the original log experiment only. Nothing is installed or executed. A recommendation does not establish skill use or success.
